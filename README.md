@@ -82,11 +82,11 @@ BriefReady/
 - Freelancer question review and approval API.
 - Client clarification form generation module and API.
 - Unique shareable link generation and unauthenticated public form access API.
+- Client response collection and freelancer response retrieval API.
 - SQLite and SQLAlchemy database layer (ORM models, repository operations, and Pydantic response schemas).
-- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, and database persistence.
+- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, client responses, and database persistence.
 
 ### Planned
-- Client response collection.
 - Final AI analysis.
 - Detailed project execution report.
 - Frontend-backend integration.

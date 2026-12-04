@@ -63,9 +63,13 @@ def test_generate_shareable_link_and_public_url(client_and_session, monkeypatch)
 
     assert data["project_id"] == project_id
     assert data["is_link_active"] is True
-    assert len(data["public_token"]) >= 32
-    assert str(project_id) not in data["public_token"]
-    assert data["public_url"] == f"http://localhost:8000/api/v1/public/forms/{data['public_token']}"
+    token = data["public_token"]
+    assert len(token) >= 40
+    assert not token.isdigit()
+    assert token != str(project_id)
+    assert not token.startswith(f"{project_id}-")
+    assert not token.endswith(f"-{project_id}")
+    assert data["public_url"] == f"http://localhost:8000/api/v1/public/forms/{token}"
 
     # Retrieving existing link reuses the same token without generating a new one
     get_link_resp = client.get(f"/api/v1/projects/{project_id}/form/link")

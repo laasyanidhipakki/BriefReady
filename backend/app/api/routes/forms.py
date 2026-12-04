@@ -8,11 +8,14 @@ from app.forms.link_service import (
     generate_shareable_link,
     get_shareable_link,
 )
+from app.forms.response_service import get_project_form_responses
 from app.models.project import ClarificationForm
 from app.schemas.project import (
     ClarificationFormResponse,
+    ClientResponseItemResponse,
     FormGenerateRequest,
     FormQuestionResponse,
+    ProjectResponsesSummaryResponse,
     ShareableLinkRequest,
     ShareableLinkResponse,
 )
@@ -160,6 +163,43 @@ def deactivate_form_link(
 
 
 @router.get(
+    "/{project_id}/form/responses",
+    response_model=ProjectResponsesSummaryResponse,
+)
+def retrieve_project_form_responses(
+    project_id: int,
+    db: Session = Depends(get_db),
+) -> ProjectResponsesSummaryResponse:
+    """Retrieve client responses submitted for a project's clarification form."""
+    try:
+        form, responses = get_project_form_responses(db=db, project_id=project_id)
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    return ProjectResponsesSummaryResponse(
+        project_id=form.project_id,
+        form_id=form.id,
+        form_title=form.title,
+        total_responses=len(responses),
+        responses=[
+            ClientResponseItemResponse(
+                id=resp.id,
+                form_id=resp.form_id,
+                question_id=resp.question_id,
+                question_text=resp.question.question_text,
+                field_type=resp.question.field_type,
+                answer=resp.answer,
+                submitted_at=resp.submitted_at,
+            )
+            for resp in responses
+        ],
+    )
+
+
+@router.get(
     "/{project_id}/form",
     response_model=ClarificationFormResponse,
 )
@@ -270,3 +310,40 @@ def deactivate_form_link(
         ) from exc
 
     return {"message": "Shareable form link deactivated successfully"}
+
+
+@router.get(
+    "/{project_id}/form/responses",
+    response_model=ProjectResponsesSummaryResponse,
+)
+def retrieve_project_form_responses(
+    project_id: int,
+    db: Session = Depends(get_db),
+) -> ProjectResponsesSummaryResponse:
+    """Retrieve client responses submitted for a project's clarification form."""
+    try:
+        form, responses = get_project_form_responses(db=db, project_id=project_id)
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    return ProjectResponsesSummaryResponse(
+        project_id=form.project_id,
+        form_id=form.id,
+        form_title=form.title,
+        total_responses=len(responses),
+        responses=[
+            ClientResponseItemResponse(
+                id=resp.id,
+                form_id=resp.form_id,
+                question_id=resp.question_id,
+                question_text=resp.question.question_text,
+                field_type=resp.question.field_type,
+                answer=resp.answer,
+                submitted_at=resp.submitted_at,
+            )
+            for resp in responses
+        ],
+    )

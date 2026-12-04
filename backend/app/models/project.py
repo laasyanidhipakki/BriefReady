@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
@@ -141,6 +141,10 @@ class ClarificationForm(Base):
         cascade="all, delete-orphan",
         order_by="FormQuestion.display_order",
     )
+    responses: Mapped[list["ClientResponse"]] = relationship(
+        back_populates="form",
+        cascade="all, delete-orphan",
+    )
 
 
 class FormQuestion(Base):
@@ -168,3 +172,37 @@ class FormQuestion(Base):
 
     form: Mapped["ClarificationForm"] = relationship(back_populates="form_questions")
     clarification_question: Mapped["ClarificationQuestion"] = relationship()
+    responses: Mapped[list["ClientResponse"]] = relationship(
+        back_populates="question",
+        cascade="all, delete-orphan",
+    )
+
+
+class ClientResponse(Base):
+    """ORM model storing a client's answer to a specific clarification form question."""
+
+    __tablename__ = "client_responses"
+    __table_args__ = (
+        UniqueConstraint("form_id", "question_id", name="uq_form_question_response"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    form_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("clarification_forms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("form_questions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    answer: Mapped[str] = mapped_column(Text, nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+
+    form: Mapped["ClarificationForm"] = relationship(back_populates="responses")
+    question: Mapped["FormQuestion"] = relationship(back_populates="responses")

@@ -180,10 +180,9 @@ class ShareableLinkResponse(BaseModel):
 
 
 class PublicFormQuestionResponse(BaseModel):
-    """Publicly safe schema for a form question without internal IDs."""
+    """Publicly safe schema for a form question without internal database IDs."""
 
-    model_config = ConfigDict(from_attributes=True)
-
+    question_id: int
     question_text: str
     field_type: str
     display_order: int
@@ -195,3 +194,46 @@ class PublicClarificationFormResponse(BaseModel):
     title: str
     introduction: str
     questions: list[PublicFormQuestionResponse]
+
+
+class AnswerSubmissionItem(BaseModel):
+    """Single answer submitted by a client for a form question."""
+
+    question_id: int = Field(..., gt=0)
+    answer: str | bool | list[str]
+
+
+class PublicFormSubmissionRequest(BaseModel):
+    """Payload for submitting client answers to a public clarification form."""
+
+    answers: list[AnswerSubmissionItem] = Field(..., min_length=1)
+
+
+class PublicFormSubmissionResponse(BaseModel):
+    """Confirmation returned after a client submits form responses."""
+
+    message: str
+    submitted_count: int
+    submitted_at: datetime
+
+
+class ClientResponseItemResponse(BaseModel):
+    """Freelancer-facing schema for an individual submitted client response."""
+
+    id: int
+    form_id: int
+    question_id: int
+    question_text: str
+    field_type: str
+    answer: str
+    submitted_at: datetime
+
+
+class ProjectResponsesSummaryResponse(BaseModel):
+    """Freelancer-facing schema containing all client responses for a project form."""
+
+    project_id: int
+    form_id: int
+    form_title: str
+    total_responses: int
+    responses: list[ClientResponseItemResponse]
