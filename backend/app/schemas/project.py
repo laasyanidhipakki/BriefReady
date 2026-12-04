@@ -159,3 +159,39 @@ class ClarificationFormResponse(BaseModel):
     status: str
     created_at: datetime
     questions: list[FormQuestionResponse]
+
+
+class ShareableLinkRequest(BaseModel):
+    """Optional configuration when generating a shareable form link."""
+
+    expires_in_days: int | None = Field(default=None, gt=0, le=365)
+
+
+class ShareableLinkResponse(BaseModel):
+    """Schema representing a shareable public link for a clarification form."""
+
+    form_id: int
+    project_id: int
+    public_token: str
+    public_url: str
+    is_link_active: bool
+    link_created_at: datetime
+    link_expires_at: datetime | None
+
+
+class PublicFormQuestionResponse(BaseModel):
+    """Publicly safe schema for a form question without internal IDs."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    question_text: str
+    field_type: str
+    display_order: int
+
+
+class PublicClarificationFormResponse(BaseModel):
+    """Publicly safe schema for client-facing clarification form access."""
+
+    title: str
+    introduction: str
+    questions: list[PublicFormQuestionResponse]
