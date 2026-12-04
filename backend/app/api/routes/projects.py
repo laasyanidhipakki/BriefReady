@@ -4,11 +4,16 @@ from sqlalchemy.orm import Session
 from app.database.repository import get_project_analysis_data
 from app.database.session import get_db
 from app.schemas.project import (
+    PostClarificationReanalysisResponse,
     ProjectAnalysisDataResponse,
     ProjectAnalysisPipelineResponse,
     ProjectAnalysisRequest,
 )
 from app.services.analysis_service import run_initial_analysis
+from app.services.reanalysis_service import (
+    get_latest_reanalysis,
+    run_post_clarification_reanalysis,
+)
 
 router = APIRouter(tags=["projects"])
 
@@ -46,3 +51,49 @@ def retrieve_project_analysis(
             detail=f"Project with ID {project_id} was not found.",
         )
     return ProjectAnalysisDataResponse.model_validate(data)
+
+
+@router.post(
+    "/{project_id}/reanalyze",
+    response_model=PostClarificationReanalysisResponse,
+)
+def reanalyze_project(
+    project_id: int,
+    db: Session = Depends(get_db),
+) -> PostClarificationReanalysisResponse:
+    """Trigger post-clarification reanalysis using submitted client responses."""
+    try:
+        return run_post_clarification_reanalysis(db=db, project_id=project_id)
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get(
+    "/{project_id}/reanalysis",
+    response_model=PostClarificationReanalysisResponse,
+)
+def retrieve_project_reanalysis(
+    project_id: int,
+    db: Session = Depends(get_db),
+) -> PostClarificationReanalysisResponse:
+    """Retrieve the latest persisted post-clarification reanalysis for a project."""
+    try:
+        return get_latest_reanalysis(db=db, project_id=project_id)
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc

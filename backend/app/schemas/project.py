@@ -251,3 +251,19 @@ class ProjectAnalysisPipelineResponse(BaseModel):
     missing_information: list[MissingInformationResponse]
     clarification_questions: list[ClarificationQuestionResponse]
     analysis_status: str
+
+
+class PostClarificationReanalysisResponse(BaseModel):
+    """Structured response returned after post-clarification reanalysis."""
+
+    reanalysis_id: int
+    project_id: int
+    reanalysis_status: str
+    updated_requirements: list[dict[str, Any]]
+    newly_confirmed_requirements: list[dict[str, Any]]
+    resolved_missing_information: list[dict[str, Any]]
+    remaining_missing_information: list[dict[str, Any]]
+    updated_clarification_questions: list[dict[str, Any]]
+    client_response_references: list[dict[str, Any]]
+    ai_recommendations: list[dict[str, Any]]
+    created_at: datetime

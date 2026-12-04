@@ -40,6 +40,10 @@ class Project(Base):
         back_populates="project",
         cascade="all, delete-orphan",
     )
+    reanalysis_results: Mapped[list["ReanalysisResult"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
 
 
 class Requirement(Base):
@@ -206,3 +210,35 @@ class ClientResponse(Base):
 
     form: Mapped["ClarificationForm"] = relationship(back_populates="responses")
     question: Mapped["FormQuestion"] = relationship(back_populates="responses")
+
+
+class ReanalysisResult(Base):
+    """ORM model storing a post-clarification reanalysis snapshot without overwriting history."""
+
+    __tablename__ = "reanalysis_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    form_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("clarification_forms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    reanalysis_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="completed"
+    )
+    updated_requirements_json: Mapped[str] = mapped_column(Text, nullable=False)
+    newly_confirmed_requirements_json: Mapped[str] = mapped_column(Text, nullable=False)
+    resolved_missing_information_json: Mapped[str] = mapped_column(Text, nullable=False)
+    remaining_missing_information_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_clarification_questions_json: Mapped[str] = mapped_column(Text, nullable=False)
+    client_response_references_json: Mapped[str] = mapped_column(Text, nullable=False)
+    ai_recommendations_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+
+    project: Mapped["Project"] = relationship(back_populates="reanalysis_results")

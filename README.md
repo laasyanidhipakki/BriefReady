@@ -85,10 +85,10 @@ BriefReady/
 - Client response collection and freelancer response retrieval API.
 - SQLite and SQLAlchemy database layer (ORM models, repository operations, and Pydantic response schemas).
 - End-to-end initial analysis pipeline (`POST /api/v1/projects/analyze` and `GET /api/v1/projects/{project_id}`) coordinating preprocessing, extraction, classification, validation, missing-info detection, question generation, and atomic SQLite persistence.
-- Unit and integration tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, client responses, database persistence, and the integrated analysis pipeline.
+- Post-clarification reanalysis (`POST /api/v1/projects/{project_id}/reanalyze` and `GET /api/v1/projects/{project_id}/reanalysis`) integrating client responses, updating requirement statuses, resolving missing info, preserving historical records, and separating AI recommendations from client-confirmed requirements.
+- Unit and integration tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, client responses, database persistence, the integrated analysis pipeline, and post-clarification reanalysis.
 
 ### Planned
-- Final AI analysis.
 - Detailed project execution report.
 - Frontend-backend integration.
 - Deployment.
