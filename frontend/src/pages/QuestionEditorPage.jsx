@@ -1,0 +1,399 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  Check,
+  Edit3,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { SkeletonBlock } from '../components/common/SkeletonBlock';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
+import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
+
+const FIELD_TYPES = [
+  'Short text',
+  'Long text',
+  'Single choice',
+  'Multiple choice',
+  'Yes/No',
+];
+
+export default function QuestionEditorPage() {
+  const { projectId } = useParams();
+  const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [editingId, setEditingId] = useState(null);
+  const [editingText, setEditingText] = useState('');
+  const [editingType, setEditingType] = useState('Short text');
+  const [editingOptionsText, setEditingOptionsText] = useState('');
+
+  const [newQuestionText, setNewQuestionText] = useState('');
+  const [newQuestionReason, setNewQuestionReason] = useState('');
+  const [newQuestionType, setNewQuestionType] = useState('Short text');
+  const [newOptionsText, setNewOptionsText] = useState('');
+  const [busyId, setBusyId] = useState(null);
+
+  const loadQuestions = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.getQuestions(projectId);
+      setQuestions(res || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load clarification questions.');
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    loadQuestions();
+  }, [loadQuestions]);
+
+  const parseOptions = (raw) =>
+    raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const handleStatusChange = async (questionId, status) => {
+    setBusyId(questionId);
+    setError('');
+    try {
+      const updated = await api.updateQuestionStatus(projectId, questionId, status);
+      setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+    } catch (err) {
+      setError(err.message || 'Failed to update question status.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveEdit = async (questionId) => {
+    const trimmed = editingText.trim();
+    if (!trimmed) {
+      setError('Question text cannot be empty.');
+      return;
+    }
+    const isChoice = editingType === 'Single choice' || editingType === 'Multiple choice';
+    const parsedOptions = isChoice ? parseOptions(editingOptionsText) : null;
+    if (isChoice && (!parsedOptions || parsedOptions.length === 0)) {
+      setError('Please provide at least one comma-separated option for choice questions.');
+      return;
+    }
+
+    setBusyId(questionId);
+    setError('');
+    try {
+      const updated = await api.editQuestion(projectId, questionId, {
+        question_text: trimmed,
+        field_type: editingType,
+        options: parsedOptions,
+      });
+      setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+      setEditingId(null);
+    } catch (err) {
+      setError(err.message || 'Failed to save question edit.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (questionId) => {
+    setBusyId(questionId);
+    setError('');
+    try {
+      await api.deleteQuestion(projectId, questionId);
+      setQuestions((prev) => prev.filter((q) => q.id !== questionId));
+    } catch (err) {
+      setError(err.message || 'Failed to delete question.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAddCustom = async (e) => {
+    e.preventDefault();
+    const trimmed = newQuestionText.trim();
+    if (!trimmed) {
+      setError('Please enter question text before adding.');
+      return;
+    }
+    const isChoice = newQuestionType === 'Single choice' || newQuestionType === 'Multiple choice';
+    const parsedOptions = isChoice ? parseOptions(newOptionsText) : null;
+    if (isChoice && (!parsedOptions || parsedOptions.length === 0)) {
+      setError('Please provide comma-separated options for choice questions.');
+      return;
+    }
+
+    setBusyId('new');
+    setError('');
+    try {
+      const created = await api.addCustomQuestion(projectId, {
+        question_text: trimmed,
+        reason: newQuestionReason.trim() || 'Added by freelancer',
+        field_type: newQuestionType,
+        options: parsedOptions,
+      });
+      setQuestions((prev) => [...prev, created]);
+      setNewQuestionText('');
+      setNewQuestionReason('');
+      setNewOptionsText('');
+    } catch (err) {
+      setError(err.message || 'Failed to add custom question.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const approvedCount = questions.filter((q) => q.status === 'Approved').length;
+
+  return (
+    <WorkspaceLayout>
+      <PageTransition>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+          <div>
+            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
+              FREELANCER CURATION
+            </span>
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
+              Review & Approve Questions
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+            <span className="badge badge-confirmed">{approvedCount} Approved</span>
+            <Link to={`/projects/${projectId}/form`} className="btn-primary">
+              Build Client Form
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+
+        <ErrorBanner message={error} onRetry={loadQuestions} />
+
+        {/* Add Custom Question */}
+        <form
+          onSubmit={handleAddCustom}
+          className="surface-elevated"
+          style={{ padding: '1.35rem', marginBottom: '1.75rem' }}
+        >
+          <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: '0.75rem' }}>
+            Add Custom Clarification Question
+          </div>
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            <input
+              type="text"
+              className="input-field"
+              value={newQuestionText}
+              onChange={(e) => setNewQuestionText(e.target.value)}
+              placeholder="e.g., How would you like customers to receive updates?"
+            />
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <select
+                aria-label="New question field type"
+                value={newQuestionType}
+                onChange={(e) => setNewQuestionType(e.target.value)}
+                className="input-field"
+                style={{ width: '180px' }}
+              >
+                {FIELD_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                className="input-field"
+                value={newQuestionReason}
+                onChange={(e) => setNewQuestionReason(e.target.value)}
+                placeholder="Reason (optional)"
+                style={{ flex: 1, minWidth: '200px', fontSize: '0.88rem' }}
+              />
+              <button type="submit" className="btn-secondary" disabled={busyId === 'new'}>
+                <Plus size={15} />
+                Add Question
+              </button>
+            </div>
+            {(newQuestionType === 'Single choice' || newQuestionType === 'Multiple choice') && (
+              <input
+                type="text"
+                className="input-field"
+                value={newOptionsText}
+                onChange={(e) => setNewOptionsText(e.target.value)}
+                placeholder="Comma-separated options (e.g., Email, SMS, WhatsApp, Not sure yet, Other)"
+              />
+            )}
+          </div>
+        </form>
+
+        {loading ? (
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            <SkeletonBlock lines={3} />
+            <SkeletonBlock lines={3} />
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '0.95rem' }}>
+            <AnimatePresence>
+              {questions.map((q) => {
+                const isEditing = editingId === q.id;
+                const isBusy = busyId === q.id;
+                return (
+                  <motion.div
+                    key={q.id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.25, ease: editorialEase }}
+                    className="surface-panel"
+                    style={{ padding: '1.25rem' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          Q#{q.id}
+                        </span>
+                        <span className="badge badge-neutral">{q.field_type || 'Short text'}</span>
+                      </div>
+                      <StatusBadge status={q.status} />
+                    </div>
+
+                    {isEditing ? (
+                      <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '0.85rem' }}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          value={editingText}
+                          onChange={(e) => setEditingText(e.target.value)}
+                        />
+                        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                          <select
+                            value={editingType}
+                            onChange={(e) => setEditingType(e.target.value)}
+                            className="input-field"
+                            style={{ width: '180px' }}
+                          >
+                            {FIELD_TYPES.map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          {(editingType === 'Single choice' || editingType === 'Multiple choice') && (
+                            <input
+                              type="text"
+                              className="input-field"
+                              value={editingOptionsText}
+                              onChange={(e) => setEditingOptionsText(e.target.value)}
+                              placeholder="Comma-separated options"
+                              style={{ flex: 1, minWidth: '220px' }}
+                            />
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={isBusy}
+                            onClick={() => handleSaveEdit(q.id)}
+                            style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => setEditingId(null)}
+                            style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', fontWeight: 500 }}>
+                          {q.question_text}
+                        </p>
+                        {q.options && q.options.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.55rem' }}>
+                            {q.options.map((opt) => (
+                              <span key={opt} className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>
+                                {opt}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      Reason: {q.reason}
+                    </p>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleStatusChange(q.id, 'Approved')}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--status-confirmed-border)' }}
+                      >
+                        <Check size={14} color="var(--status-confirmed)" />
+                        Approve
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleStatusChange(q.id, 'Rejected')}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--status-rejected-border)' }}
+                      >
+                        <X size={14} color="var(--status-rejected)" />
+                        Reject
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setEditingId(q.id);
+                          setEditingText(q.question_text);
+                          setEditingType(q.field_type || 'Short text');
+                          setEditingOptionsText((q.options || []).join(', '));
+                        }}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
+                      >
+                        <Edit3 size={13} />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleDelete(q.id)}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
+                      >
+                        <Trash2 size={13} />
+                        Delete
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        )}
+      </PageTransition>
+    </WorkspaceLayout>
+  );
+}

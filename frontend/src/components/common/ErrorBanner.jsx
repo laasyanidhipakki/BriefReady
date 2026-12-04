@@ -1,0 +1,37 @@
+import { AlertCircle } from 'lucide-react';
+
+export function ErrorBanner({ message, onRetry }) {
+  if (!message) return null;
+  return (
+    <div
+      role="alert"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1rem',
+        padding: '0.9rem 1.15rem',
+        borderRadius: 'var(--radius-md)',
+        background: 'var(--status-rejected-bg)',
+        border: '1px solid var(--status-rejected-border)',
+        color: 'var(--status-rejected)',
+        marginBottom: '1.25rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', fontWeight: 500 }}>
+        <AlertCircle size={17} style={{ flexShrink: 0 }} />
+        <span>{message}</span>
+      </div>
+      {onRetry && (
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={onRetry}
+          style={{ padding: '0.35rem 0.85rem', fontSize: '0.8rem' }}
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}

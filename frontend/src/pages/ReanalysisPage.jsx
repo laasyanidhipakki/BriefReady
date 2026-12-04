@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { SkeletonBlock } from '../components/common/SkeletonBlock';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { PageTransition } from '../components/motion/MotionPrimitives';
+import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
+
+export default function ReanalysisPage() {
+  const { projectId } = useParams();
+  const [reanalysis, setReanalysis] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadLatest = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await api.getLatestReanalysis(projectId);
+      setReanalysis(data);
+    } catch {
+      setReanalysis(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    loadLatest();
+  }, [loadLatest]);
+
+  const handleRunReanalysis = async () => {
+    setRunning(true);
+    setError('');
+    try {
+      const result = await api.runReanalysis(projectId);
+      setReanalysis(result);
+    } catch (err) {
+      setError(err.message || 'Failed to run post-clarification reanalysis.');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <WorkspaceLayout>
+      <PageTransition>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+          <div>
+            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
+              POST-CLARIFICATION REANALYSIS
+            </span>
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
+              Updated Requirements & Gap Resolution
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={running}
+              onClick={handleRunReanalysis}
+            >
+              {running ? <Loader2 size={15} /> : <RefreshCw size={15} />}
+              {reanalysis ? 'Re-run Reanalysis' : 'Run Post-Clarification Reanalysis'}
+            </button>
+            <Link to={`/projects/${projectId}/report`} className="btn-primary">
+              Generate Final Report
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+
+        <ErrorBanner message={error} />
+
+        {loading ? (
+          <SkeletonBlock lines={5} />
+        ) : !reanalysis ? (
+          <div className="surface-elevated" style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.15rem', fontWeight: 600 }}>
+              Ready to reanalyse with client clarifications
+            </h2>
+            <p style={{ margin: '0 0 1.4rem', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+              Once the client has submitted their clarification answers, run reanalysis to update
+              requirement statuses, resolve missing details, and preserve historical evidence.
+            </p>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={running}
+              onClick={handleRunReanalysis}
+            >
+              {running ? <Loader2 size={16} /> : <Sparkles size={16} />}
+              Run Post-Clarification Reanalysis
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '1.75rem' }}>
+            {/* Newly Confirmed by Client */}
+            <section>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.9rem' }}>
+                <CheckCircle2 size={18} color="var(--accent-primary)" />
+                <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>
+                  Newly Confirmed by Client ({reanalysis.newly_confirmed_requirements.length})
+                </h2>
+              </div>
+              {reanalysis.newly_confirmed_requirements.length === 0 ? (
+                <div className="surface-panel" style={{ padding: '1.1rem', color: 'var(--text-secondary)' }}>
+                  No new substantive confirmations were extracted from client responses.
+                </div>
+              ) : (
+                <div className="grid-2">
+                  {reanalysis.newly_confirmed_requirements.map((item) => (
+                    <div key={item.id} className="surface-panel" style={{ padding: '1.2rem', borderColor: 'var(--status-confirmed-border)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--status-confirmed)' }}>
+                          {item.id} · {item.category}
+                        </span>
+                        <StatusBadge status={item.status} />
+                      </div>
+                      <p style={{ margin: '0 0 0.45rem', fontWeight: 500 }}>{item.statement}</p>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        Evidence: {item.supporting_evidence}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Resolved vs Remaining Missing Information */}
+            <section className="grid-2">
+              <div className="surface-panel" style={{ padding: '1.35rem' }}>
+                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--status-confirmed)', fontWeight: 600 }}>
+                  Resolved Missing Information ({reanalysis.resolved_missing_information.length})
+                </h3>
+                {reanalysis.resolved_missing_information.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>None resolved yet.</p>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.45rem', fontSize: '0.9rem' }}>
+                    {reanalysis.resolved_missing_information.map((m) => (
+                      <li key={m.id}>
+                        <strong>{m.category}:</strong> {m.description}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="surface-panel" style={{ padding: '1.35rem' }}>
+                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--status-review)', fontWeight: 600 }}>
+                  Remaining Missing Information ({reanalysis.remaining_missing_information.length})
+                </h3>
+                {reanalysis.remaining_missing_information.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>All tracked gaps addressed.</p>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.45rem', fontSize: '0.9rem' }}>
+                    {reanalysis.remaining_missing_information.map((m) => (
+                      <li key={m.id}>
+                        <strong>{m.category}:</strong> {m.description}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {/* Updated Requirements */}
+            <section>
+              <h2 style={{ margin: '0 0 0.9rem', fontSize: '1.12rem', fontWeight: 600 }}>
+                Updated Requirements ({reanalysis.updated_requirements.length})
+              </h2>
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
+                {reanalysis.updated_requirements.map((req) => (
+                  <div key={req.id} className="surface-panel" style={{ padding: '1.15rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <span className="badge badge-neutral">{req.category}</span>
+                      <StatusBadge status={req.validation_status} />
+                    </div>
+                    <p style={{ margin: '0 0 0.4rem', fontWeight: 500 }}>{req.requirement_text}</p>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      Original Evidence: “{req.supporting_evidence}”
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* AI Recommendations (Strictly Separated) */}
+            <section
+              className="surface-elevated"
+              style={{
+                padding: '1.5rem',
+                borderColor: 'var(--ai-advisory-border)',
+                background: 'var(--ai-advisory-bg)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--ai-advisory)', fontWeight: 600 }}>
+                  AI Recommendations (Advisory Only)
+                </h2>
+                <span className="badge badge-ai">Not Client-Confirmed</span>
+              </div>
+              <div style={{ display: 'grid', gap: '0.6rem' }}>
+                {reanalysis.ai_recommendations.map((rec, idx) => (
+                  <div key={idx} style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                    • <strong style={{ color: 'var(--text-primary)' }}>{rec.category}:</strong>{' '}
+                    {rec.recommendation}
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </PageTransition>
+    </WorkspaceLayout>
+  );
+}
