@@ -84,7 +84,8 @@ BriefReady/
 - Unique shareable link generation and unauthenticated public form access API.
 - Client response collection and freelancer response retrieval API.
 - SQLite and SQLAlchemy database layer (ORM models, repository operations, and Pydantic response schemas).
-- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, client responses, and database persistence.
+- End-to-end initial analysis pipeline (`POST /api/v1/projects/analyze` and `GET /api/v1/projects/{project_id}`) coordinating preprocessing, extraction, classification, validation, missing-info detection, question generation, and atomic SQLite persistence.
+- Unit and integration tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, shareable links, client responses, database persistence, and the integrated analysis pipeline.
 
 ### Planned
 - Final AI analysis.

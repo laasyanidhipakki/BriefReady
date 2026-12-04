@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -237,3 +237,17 @@ class ProjectResponsesSummaryResponse(BaseModel):
     form_title: str
     total_responses: int
     responses: list[ClientResponseItemResponse]
+
+
+class ProjectAnalysisPipelineResponse(BaseModel):
+    """Complete structured response returned by the initial project analysis pipeline."""
+
+    project_id: int
+    original_description: str
+    cleaned_description: str
+    extracted_requirements: list[dict[str, Any]]
+    requirement_classifications: list[dict[str, Any]]
+    validation_results: list[dict[str, Any]]
+    missing_information: list[MissingInformationResponse]
+    clarification_questions: list[ClarificationQuestionResponse]
+    analysis_status: str
