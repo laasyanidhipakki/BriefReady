@@ -79,11 +79,13 @@ BriefReady/
 - Evidence-based requirement validation module.
 - Missing information detection module.
 - Clarification question generation module.
+- Freelancer question review and approval API.
+- Client clarification form generation module and API.
 - SQLite and SQLAlchemy database layer (ORM models, repository operations, and Pydantic response schemas).
-- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, and database persistence.
+- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, question review, form generation, and database persistence.
 
 ### Planned
-- Client form generation and unique links.
+- Unique public shareable form links.
 - Client response collection.
 - Final AI analysis.
 - Detailed project execution report.

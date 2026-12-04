@@ -36,6 +36,10 @@ class Project(Base):
         back_populates="project",
         cascade="all, delete-orphan",
     )
+    clarification_forms: Mapped[list["ClarificationForm"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
 
 
 class Requirement(Base):
@@ -103,3 +107,54 @@ class ClarificationQuestion(Base):
     related_requirement: Mapped["Requirement | None"] = relationship(
         back_populates="clarification_questions"
     )
+
+
+class ClarificationForm(Base):
+    """ORM model representing a generated client-facing clarification form."""
+
+    __tablename__ = "clarification_forms"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    introduction: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+
+    project: Mapped["Project"] = relationship(back_populates="clarification_forms")
+    form_questions: Mapped[list["FormQuestion"]] = relationship(
+        back_populates="form",
+        cascade="all, delete-orphan",
+        order_by="FormQuestion.display_order",
+    )
+
+
+class FormQuestion(Base):
+    """ORM model linking an approved clarification question to a form with its field type."""
+
+    __tablename__ = "form_questions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    form_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("clarification_forms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    clarification_question_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("clarification_questions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    field_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    options_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    form: Mapped["ClarificationForm"] = relationship(back_populates="form_questions")
+    clarification_question: Mapped["ClarificationQuestion"] = relationship()

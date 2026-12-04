@@ -127,3 +127,35 @@ class QuestionStatusUpdateRequest(BaseModel):
         if isinstance(value, str):
             return value.strip().capitalize()
         return value
+
+
+class FormGenerateRequest(BaseModel):
+    """Optional customization payload when generating a client clarification form."""
+
+    title: str | None = Field(default=None, max_length=200)
+    introduction: str | None = Field(default=None, max_length=2000)
+
+
+class FormQuestionResponse(BaseModel):
+    """Schema representing a single question inside a clarification form."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    clarification_question_id: int
+    question_text: str
+    field_type: str
+    display_order: int
+
+
+class ClarificationFormResponse(BaseModel):
+    """Schema representing a generated client clarification form."""
+
+    form_id: int
+    project_id: int
+    project_description: str
+    title: str
+    introduction: str
+    status: str
+    created_at: datetime
+    questions: list[FormQuestionResponse]
