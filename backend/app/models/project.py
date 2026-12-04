@@ -1,0 +1,105 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.session import Base
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Project(Base):
+    """ORM model representing a client project description submission."""
+
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    original_description: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+    requirements: Mapped[list["Requirement"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
+    missing_information: Mapped[list["MissingInformation"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
+    clarification_questions: Mapped[list["ClarificationQuestion"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
+
+
+class Requirement(Base):
+    """ORM model representing an extracted, classified, and validated requirement."""
+
+    __tablename__ = "requirements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    requirement_text: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(50), nullable=False)
+    validation_status: Mapped[str] = mapped_column(String(50), nullable=False)
+    supporting_evidence: Mapped[str] = mapped_column(Text, nullable=False)
+    validation_reason: Mapped[str] = mapped_column(Text, nullable=False)
+
+    project: Mapped["Project"] = relationship(back_populates="requirements")
+    clarification_questions: Mapped[list["ClarificationQuestion"]] = relationship(
+        back_populates="related_requirement"
+    )
+
+
+class MissingInformation(Base):
+    """ORM model representing a detected missing project detail."""
+
+    __tablename__ = "missing_information"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    suggested_question: Mapped[str] = mapped_column(Text, nullable=False)
+    supporting_context: Mapped[str] = mapped_column(Text, nullable=False)
+
+    project: Mapped["Project"] = relationship(back_populates="missing_information")
+
+
+class ClarificationQuestion(Base):
+    """ORM model representing a clarification question for a project."""
+
+    __tablename__ = "clarification_questions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    related_requirement_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("requirements.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+
+    project: Mapped["Project"] = relationship(back_populates="clarification_questions")
+    related_requirement: Mapped["Requirement | None"] = relationship(
+        back_populates="clarification_questions"
+    )

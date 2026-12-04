@@ -32,7 +32,7 @@ BriefReady analyses client project descriptions, extracts requirements, identifi
 |---|---|
 | Backend | Python, FastAPI |
 | AI Processing | Python-based NLP pipeline |
-| Database | SQLite, SQLAlchemy (planned) |
+| Database | SQLite, SQLAlchemy |
 | Data Validation | Pydantic |
 | Testing | Pytest |
 | Frontend | React, Vite |
@@ -74,14 +74,15 @@ BriefReady/
 - NLP preprocessing module.
 - Whitespace and punctuation normalization.
 - Basic sentence segmentation.
-- Preprocessing unit tests.
+- Requirement extraction module.
+- Requirement classification module.
+- Evidence-based requirement validation module.
+- Missing information detection module.
+- Clarification question generation module.
+- SQLite and SQLAlchemy database layer (ORM models, repository operations, and Pydantic response schemas).
+- Unit tests for preprocessing, extraction, classification, validation, missing information, question generation, and database persistence.
 
 ### Planned
-- Requirement extraction.
-- Requirement classification.
-- Evidence verification.
-- Clarification question generation.
-- Database integration.
 - Client form generation and unique links.
 - Client response collection.
 - Final AI analysis.
