@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.routes.projects import router as projects_router
+from app.api.routes.questions import router as questions_router
 
 app = FastAPI(
     title="BriefReady API",
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(projects_router, prefix="/api/v1/projects")
+app.include_router(questions_router, prefix="/api/v1/projects")
 
 
 @app.get("/")

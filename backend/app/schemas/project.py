@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -82,3 +83,47 @@ class ProjectAnalysisDataResponse(BaseModel):
     requirements: list[RequirementResponse]
     missing_information: list[MissingInformationResponse]
     clarification_questions: list[ClarificationQuestionResponse]
+
+
+def _validate_non_blank_question(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Question text must not be empty or whitespace-only.")
+    return cleaned
+
+
+class QuestionCreateRequest(BaseModel):
+    """Request schema for adding a custom clarification question."""
+
+    question_text: str = Field(..., min_length=1, max_length=2000)
+    reason: str = Field(default="Added by freelancer", max_length=500)
+    related_requirement_id: int | None = None
+
+    @field_validator("question_text")
+    @classmethod
+    def question_text_must_not_be_blank(cls, value: str) -> str:
+        return _validate_non_blank_question(value)
+
+
+class QuestionUpdateRequest(BaseModel):
+    """Request schema for editing a clarification question's text."""
+
+    question_text: str = Field(..., min_length=1, max_length=2000)
+
+    @field_validator("question_text")
+    @classmethod
+    def question_text_must_not_be_blank(cls, value: str) -> str:
+        return _validate_non_blank_question(value)
+
+
+class QuestionStatusUpdateRequest(BaseModel):
+    """Request schema for approving, rejecting, or resetting a question status."""
+
+    status: Literal["Pending", "Approved", "Rejected"]
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: str) -> str:
+        if isinstance(value, str):
+            return value.strip().capitalize()
+        return value

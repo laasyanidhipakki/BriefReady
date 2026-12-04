@@ -11,6 +11,23 @@ from app.models.project import (
 )
 
 
+ALLOWED_QUESTION_STATUSES: dict[str, str] = {
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+}
+
+
+def _normalize_question_status(status: str) -> str:
+    """Validate and normalize a clarification question status."""
+    key = status.strip().lower()
+    if key not in ALLOWED_QUESTION_STATUSES:
+        raise ValueError(
+            f"Invalid question status '{status}'. Must be one of: Pending, Approved, Rejected."
+        )
+    return ALLOWED_QUESTION_STATUSES[key]
+
+
 def _require_project(db: Session, project_id: int) -> Project:
     """Fetch a project by ID or raise ValueError if it does not exist."""
     if not isinstance(project_id, int) or project_id <= 0:
@@ -19,6 +36,24 @@ def _require_project(db: Session, project_id: int) -> Project:
     if project is None:
         raise ValueError(f"Project with ID {project_id} was not found.")
     return project
+
+
+def _get_project_question(
+    db: Session,
+    project_id: int,
+    question_id: int,
+) -> ClarificationQuestion:
+    """Fetch a question ensuring both the project and ownership match."""
+    _require_project(db, project_id)
+    if not isinstance(question_id, int) or question_id <= 0:
+        raise LookupError(f"Invalid question ID: {question_id}")
+
+    question = db.get(ClarificationQuestion, question_id)
+    if question is None or question.project_id != project_id:
+        raise LookupError(
+            f"Question with ID {question_id} was not found for project {project_id}."
+        )
+    return question
 
 
 def create_project(db: Session, original_description: str) -> Project:
@@ -172,13 +207,15 @@ def save_clarification_questions(
         elif isinstance(raw_rel_id, str) and requirement_id_map:
             resolved_req_id = requirement_id_map.get(raw_rel_id)
 
+        raw_status = str(item.get("status") or "Pending")
+        normalized_status = _normalize_question_status(raw_status)
         existing_questions.add(question_text.lower())
         record = ClarificationQuestion(
             project_id=project_id,
             related_requirement_id=resolved_req_id,
             question_text=question_text,
             reason=str(item.get("reason") or ""),
-            status=str(item.get("status") or "pending"),
+            status=normalized_status,
         )
         db.add(record)
         created.append(record)
@@ -215,3 +252,131 @@ def get_project_analysis_data(db: Session, project_id: int) -> dict[str, Any] | 
         "missing_information": list(project.missing_information),
         "clarification_questions": list(project.clarification_questions),
     }
+
+
+def get_project_questions(
+    db: Session,
+    project_id: int,
+    status: str | None = None,
+) -> list[ClarificationQuestion]:
+    """Retrieve clarification questions for a project, optionally filtered by status."""
+    _require_project(db, project_id)
+
+    stmt = (
+        select(ClarificationQuestion)
+        .where(ClarificationQuestion.project_id == project_id)
+        .order_by(ClarificationQuestion.id.asc())
+    )
+    if status is not None:
+        normalized_status = _normalize_question_status(status)
+        stmt = stmt.where(ClarificationQuestion.status == normalized_status)
+
+    return list(db.scalars(stmt).all())
+
+
+def add_custom_question(
+    db: Session,
+    project_id: int,
+    question_text: str,
+    reason: str = "Added by freelancer",
+    related_requirement_id: int | None = None,
+) -> ClarificationQuestion:
+    """Add a custom clarification question to a project, preventing duplicates."""
+    _require_project(db, project_id)
+
+    cleaned_text = question_text.strip()
+    if not cleaned_text:
+        raise ValueError("Question text must not be empty.")
+
+    existing = {
+        q.strip().lower()
+        for q in db.scalars(
+            select(ClarificationQuestion.question_text).where(
+                ClarificationQuestion.project_id == project_id
+            )
+        )
+    }
+    if cleaned_text.lower() in existing:
+        raise ValueError("A duplicate clarification question already exists for this project.")
+
+    if related_requirement_id is not None:
+        req = db.get(Requirement, related_requirement_id)
+        if req is None or req.project_id != project_id:
+            raise ValueError(
+                f"Related requirement ID {related_requirement_id} does not belong to project {project_id}."
+            )
+
+    record = ClarificationQuestion(
+        project_id=project_id,
+        related_requirement_id=related_requirement_id,
+        question_text=cleaned_text,
+        reason=reason.strip() or "Added by freelancer",
+        status="Pending",
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+def update_question_text(
+    db: Session,
+    project_id: int,
+    question_id: int,
+    question_text: str,
+) -> ClarificationQuestion:
+    """Edit the text of an existing clarification question belonging to a project."""
+    question = _get_project_question(db, project_id, question_id)
+
+    cleaned_text = question_text.strip()
+    if not cleaned_text:
+        raise ValueError("Question text must not be empty.")
+
+    duplicate = db.scalars(
+        select(ClarificationQuestion.id).where(
+            ClarificationQuestion.project_id == project_id,
+            ClarificationQuestion.id != question_id,
+        )
+    ).all()
+    if duplicate:
+        other_texts = {
+            q.strip().lower()
+            for q in db.scalars(
+                select(ClarificationQuestion.question_text).where(
+                    ClarificationQuestion.project_id == project_id,
+                    ClarificationQuestion.id != question_id,
+                )
+            )
+        }
+        if cleaned_text.lower() in other_texts:
+            raise ValueError("A duplicate clarification question already exists for this project.")
+
+    question.question_text = cleaned_text
+    db.commit()
+    db.refresh(question)
+    return question
+
+
+def update_question_status(
+    db: Session,
+    project_id: int,
+    question_id: int,
+    status: str,
+) -> ClarificationQuestion:
+    """Update the review status (Pending, Approved, Rejected) of a project question."""
+    question = _get_project_question(db, project_id, question_id)
+    question.status = _normalize_question_status(status)
+    db.commit()
+    db.refresh(question)
+    return question
+
+
+def delete_question(
+    db: Session,
+    project_id: int,
+    question_id: int,
+) -> None:
+    """Delete a clarification question belonging to a project."""
+    question = _get_project_question(db, project_id, question_id)
+    db.delete(question)
+    db.commit()
