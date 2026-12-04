@@ -44,6 +44,11 @@ class Project(Base):
         back_populates="project",
         cascade="all, delete-orphan",
     )
+    execution_report: Mapped["ExecutionReport | None"] = relationship(
+        back_populates="project",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class Requirement(Base):
@@ -242,3 +247,36 @@ class ReanalysisResult(Base):
     )
 
     project: Mapped["Project"] = relationship(back_populates="reanalysis_results")
+
+
+class ExecutionReport(Base):
+    """ORM model storing the final structured project execution report."""
+
+    __tablename__ = "execution_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    reanalysis_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("reanalysis_results.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    report_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="generated"
+    )
+    report_json: Mapped[str] = mapped_column(Text, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+    project: Mapped["Project"] = relationship(back_populates="execution_report")

@@ -267,3 +267,36 @@ class PostClarificationReanalysisResponse(BaseModel):
     client_response_references: list[dict[str, Any]]
     ai_recommendations: list[dict[str, Any]]
     created_at: datetime
+
+
+class ReportGenerateRequest(BaseModel):
+    """Optional configuration when generating a final project execution report."""
+
+    project_name: str | None = Field(default=None, max_length=200)
+    regenerate: bool = False
+
+
+class ExecutionReportSections(BaseModel):
+    """Structured 8-section final project execution report."""
+
+    project_overview: dict[str, Any]
+    confirmed_requirements: dict[str, Any]
+    deliverables: list[dict[str, Any]]
+    development_plan: list[dict[str, Any]]
+    technical_specifications: dict[str, Any]
+    remaining_unresolved_information: dict[str, Any]
+    ai_recommendations: list[dict[str, Any]]
+    final_implementation_checklist: list[dict[str, Any]]
+
+
+class ExecutionReportResponse(BaseModel):
+    """Persisted final project execution report returned by the API."""
+
+    report_id: int
+    project_id: int
+    reanalysis_id: int | None
+    report_status: str
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    report: ExecutionReportSections
