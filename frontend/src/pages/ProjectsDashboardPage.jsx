@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
   FileText,
+  FolderOpen,
   FolderPlus,
   Layers,
   MessageSquare,
@@ -22,9 +23,11 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import {
   MagneticButton,
   PageTransition,
+  StaggerContainer,
+  StaggerItem,
   editorialEase,
 } from '../components/motion/MotionPrimitives';
-import { useAuth } from '../context/AuthContext';
+import { HeroAmbientLayer } from '../components/visuals/AmbientBackground';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const PROJECT_STAGES = [
@@ -38,8 +41,6 @@ const PROJECT_STAGES = [
   'Reanalysis completed',
   'Execution report generated',
 ];
-
-const STATUS_OPTIONS = ['All', ...PROJECT_STAGES];
 
 function formatDate(isoString) {
   if (!isoString) return '—';
@@ -59,9 +60,174 @@ function getStageIndex(stage) {
   return idx >= 0 ? idx : 0;
 }
 
+function ProductPreviewComposition({ pointer }) {
+  const reduceMotion = useReducedMotion();
+
+  const floatAnim = (duration, delay, yOffset) =>
+    reduceMotion
+      ? {}
+      : {
+          y: [0, yOffset, 0],
+          transition: {
+            duration,
+            delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          },
+        };
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        minHeight: '340px',
+        display: 'grid',
+        gap: '0.85rem',
+        alignContent: 'center',
+        transform: reduceMotion
+          ? undefined
+          : `translate3d(${pointer.x * 6}px, ${pointer.y * 6}px, 0)`,
+        transition: 'transform 0.25s ease-out',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingInline: '0.25rem',
+        }}
+      >
+        <span
+          className="font-mono"
+          style={{ fontSize: '0.68rem', color: 'var(--text-muted)', letterSpacing: '0.07em' }}
+        >
+          ILLUSTRATIVE PREVIEW · HOW BRIEFREADY WORKS
+        </span>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            fontSize: '0.7rem',
+            color: 'var(--accent-teal)',
+            fontWeight: 600,
+          }}
+        >
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: '999px',
+              background: 'var(--accent-teal)',
+            }}
+          />
+          Sample Workflow
+        </span>
+      </div>
+
+      {/* Panel 1: AI Requirement Analysis */}
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: editorialEase }}
+        style={{ marginRight: '1.5rem' }}
+      >
+        <motion.div
+          animate={floatAnim(5.5, 0, -5)}
+          className="editorial-sheet"
+          style={{
+            padding: '1rem 1.15rem',
+            borderLeft: '3px solid var(--accent-teal)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Sparkles size={14} color="var(--accent-teal)" />
+              <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                AI Requirement Analysis
+              </strong>
+            </div>
+            <span className="badge badge-teal">Stage 01</span>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
+            <li>Extracting project requirements</li>
+            <li>Identifying missing information</li>
+            <li>Validating client expectations</li>
+          </ul>
+        </motion.div>
+      </motion.div>
+
+      {/* Panel 2: Clarification Questions */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.48, delay: 0.12, ease: editorialEase }}
+        style={{ marginLeft: '1.5rem' }}
+      >
+        <motion.div
+          animate={floatAnim(6.2, 0.4, -6)}
+          className="editorial-sheet"
+          style={{
+            padding: '1rem 1.15rem',
+            borderLeft: '3px solid var(--accent-coral)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <MessageSquare size={14} color="var(--accent-coral)" />
+              <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                Clarification Questions
+              </strong>
+            </div>
+            <span className="badge badge-coral">Awaiting approval</span>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
+            <li>3 questions generated</li>
+            <li>Client-friendly questions</li>
+            <li>Awaiting approval</li>
+          </ul>
+        </motion.div>
+      </motion.div>
+
+      {/* Panel 3: Project Readiness */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.24, ease: editorialEase }}
+        style={{ marginRight: '0.75rem' }}
+      >
+        <motion.div
+          animate={floatAnim(5.8, 0.8, -4)}
+          className="editorial-sheet"
+          style={{
+            padding: '1rem 1.15rem',
+            borderLeft: '3px solid var(--text-primary)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <CheckCircle2 size={14} color="var(--accent-teal)" />
+              <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                Project Readiness
+              </strong>
+            </div>
+            <span className="badge badge-neutral">Blueprint</span>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
+            <li>Requirements validated</li>
+            <li>Client decisions pending</li>
+            <li>Execution report pending</li>
+          </ul>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
 export default function ProjectsDashboardPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const reduceMotion = useReducedMotion();
 
   const [projects, setProjects] = useState([]);
   const [search, setSearch] = useState('');
@@ -74,6 +240,7 @@ export default function ProjectsDashboardPage() {
   const [error, setError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -104,6 +271,14 @@ export default function ProjectsDashboardPage() {
     }, 180);
     return () => clearTimeout(timer);
   }, [loadProjects]);
+
+  const handleHeroPointerMove = (e) => {
+    if (reduceMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setPointer({ x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) });
+  };
 
   const handleDelete = async (projectId) => {
     setDeletingId(projectId);
@@ -137,714 +312,595 @@ export default function ProjectsDashboardPage() {
     [projects, selectedId]
   );
 
-  const stats = useMemo(() => {
-    const total = projects.length;
-    const reportsReady = projects.filter((p) => p.has_report).length;
-    const awaitingClient = projects.filter(
-      (p) => p.status === 'Awaiting client response'
-    ).length;
-    const inProgress = total - reportsReady;
-    return { total, reportsReady, awaitingClient, inProgress };
-  }, [projects]);
-
   const hasActiveFilters = Boolean(search.trim()) || statusFilter !== 'All';
 
   return (
     <WorkspaceLayout>
       <PageTransition>
-        {/* Header & Primary Action */}
-        <div
+        {/* Animated Product Hero */}
+        <section
+          onMouseMove={handleHeroPointerMove}
+          onMouseLeave={() => setPointer({ x: 0, y: 0 })}
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            flexWrap: 'wrap',
-            gap: '1.25rem',
-            marginBottom: '1.75rem',
+            position: 'relative',
+            overflow: 'hidden',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-subtle)',
+            background: '#FFFFFF',
+            padding: 'clamp(1.6rem, 3vw, 2.5rem)',
+            marginBottom: '2rem',
+            boxShadow: 'var(--shadow-sheet)',
           }}
         >
-          <div>
-            <span
-              className="font-mono"
-              style={{
-                fontSize: '0.74rem',
-                letterSpacing: '0.08em',
-                color: 'var(--accent-teal)',
-                fontWeight: 600,
-              }}
-            >
-              {user ? `${user.full_name.toUpperCase()} · WORKSPACE` : 'YOUR WORKSPACE'}
-            </span>
-            <h1
-              className="font-display"
-              style={{
-                fontSize: 'clamp(1.95rem, 3.4vw, 2.6rem)',
-                margin: '0.25rem 0 0.35rem',
-                color: 'var(--text-primary)',
-              }}
-            >
-              My Projects
-            </h1>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-              Reopen client briefs, track clarification progress, and manage execution reports.
-            </p>
-          </div>
+          <HeroAmbientLayer />
 
-          <MagneticButton className="btn-primary" onClick={() => navigate('/workspace')}>
-            <FolderPlus size={16} />
-            Create New Project
-          </MagneticButton>
-        </div>
-
-        {/* Summary Metrics Strip */}
-        {!loading && !error && (projects.length > 0 || hasActiveFilters) && (
           <div
+            className="grid-asym"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-              gap: '0.9rem',
-              marginBottom: '1.35rem',
+              position: 'relative',
+              zIndex: 1,
+              alignItems: 'center',
+              gap: '2rem',
             }}
           >
-            {[
-              { label: 'Visible Projects', value: stats.total, accent: 'var(--text-primary)' },
-              { label: 'In Progress', value: stats.inProgress, accent: 'var(--accent-coral)' },
-              { label: 'Awaiting Client', value: stats.awaitingClient, accent: 'var(--accent-coral)' },
-              { label: 'Reports Ready', value: stats.reportsReady, accent: 'var(--accent-teal)' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="surface-panel"
-                style={{
-                  padding: '0.95rem 1.15rem',
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                  {stat.label}
-                </span>
+            {/* Left Copy & CTA */}
+            <StaggerContainer>
+              <StaggerItem>
                 <span
-                  className="font-display"
-                  style={{ fontSize: '1.45rem', color: stat.accent, lineHeight: 1 }}
-                >
-                  {stat.value}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <ErrorBanner message={error} onRetry={loadProjects} />
-
-        {/* Search, Sort & 9-Stage Filter Bar */}
-        <div
-          className="editorial-sheet"
-          style={{
-            padding: '1.1rem 1.25rem',
-            marginBottom: '1.65rem',
-            display: 'grid',
-            gap: '0.95rem',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ position: 'relative', flex: 1, minWidth: '230px' }}>
-              <Search
-                size={15}
-                color="var(--text-muted)"
-                style={{
-                  position: 'absolute',
-                  left: '0.85rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                }}
-              />
-              <input
-                type="text"
-                aria-label="Search projects"
-                className="input-field"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by project name or client brief..."
-                style={{ paddingLeft: '2.35rem', paddingRight: search ? '2.2rem' : '0.85rem', paddingBlock: '0.58rem' }}
-              />
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setSearch('')}
+                  className="font-mono"
                   style={{
-                    position: 'absolute',
-                    right: '0.65rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--text-muted)',
                     display: 'inline-flex',
-                    padding: '0.2rem',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    fontSize: '0.73rem',
+                    fontWeight: 600,
+                    letterSpacing: '0.07em',
+                    color: 'var(--accent-teal)',
+                    background: 'var(--accent-teal-dim)',
+                    border: '1px solid var(--accent-teal-border)',
+                    padding: '0.26rem 0.65rem',
+                    borderRadius: '999px',
+                    marginBottom: '0.95rem',
                   }}
                 >
-                  <X size={14} />
-                </button>
+                  <Sparkles size={12} />
+                  AI REQUIREMENT INTELLIGENCE
+                </span>
+              </StaggerItem>
+
+              <StaggerItem>
+                <h1
+                  className="font-display"
+                  style={{
+                    fontSize: 'clamp(1.95rem, 3.6vw, 2.75rem)',
+                    lineHeight: 1.08,
+                    margin: '0 0 0.9rem',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Turn vague ideas into{' '}
+                  <span style={{ color: 'var(--accent-teal)' }}>execution-ready</span>{' '}
+                  projects.
+                </h1>
+              </StaggerItem>
+
+              <StaggerItem>
+                <p
+                  style={{
+                    margin: '0 0 1.4rem',
+                    fontSize: '0.98rem',
+                    lineHeight: 1.62,
+                    color: 'var(--text-secondary)',
+                    maxWidth: '520px',
+                  }}
+                >
+                  BriefReady extracts grounded requirements from raw client notes, highlights missing scope decisions, and turns client answers into structured developer reports.
+                </p>
+              </StaggerItem>
+
+              <StaggerItem>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+                  <MagneticButton className="btn-primary" onClick={() => navigate('/workspace')}>
+                    <FolderPlus size={16} />
+                    Create New Brief
+                  </MagneticButton>
+                  <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    01 Analyze · 02 Clarify · 03 Execute
+                  </span>
+                </div>
+              </StaggerItem>
+            </StaggerContainer>
+
+            {/* Right Animated Product Visualization */}
+            <ProductPreviewComposition pointer={pointer} />
+          </div>
+        </section>
+
+        {/* Integrated Projects Workspace */}
+        <section>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.85rem',
+              paddingBottom: '0.95rem',
+              marginBottom: '1.15rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+              <h2
+                className="font-display"
+                style={{ fontSize: '1.45rem', margin: 0, color: 'var(--text-primary)' }}
+              >
+                My Projects
+              </h2>
+              {!loading && (
+                <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  ({projects.length})
+                </span>
               )}
             </div>
 
-            <select
-              aria-label="Sort projects"
-              value={`${sortBy}:${order}`}
-              onChange={(e) => {
-                const [s, o] = e.target.value.split(':');
-                setSortBy(s);
-                setOrder(o);
-              }}
-              className="input-field"
-              style={{ width: 'auto', minWidth: '215px', paddingBlock: '0.58rem', fontSize: '0.86rem' }}
-            >
-              <option value="updated_at:desc">Last Updated (Newest)</option>
-              <option value="updated_at:asc">Last Updated (Oldest)</option>
-              <option value="created_at:desc">Created Date (Newest)</option>
-              <option value="created_at:asc">Created Date (Oldest)</option>
-              <option value="name:asc">Project Name (A–Z)</option>
-              <option value="name:desc">Project Name (Z–A)</option>
-            </select>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-            {STATUS_OPTIONS.map((st) => {
-              const active = statusFilter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={active ? 'btn-teal' : 'btn-secondary'}
+            {/* Integrated Search, Filter & Sort Controls */}
+            <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 460px', justifyContent: 'flex-end' }}>
+              <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '300px' }}>
+                <Search
+                  size={14}
+                  color="var(--text-muted)"
                   style={{
-                    padding: '0.34rem 0.78rem',
-                    fontSize: '0.78rem',
-                    borderRadius: '999px',
+                    position: 'absolute',
+                    left: '0.8rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
                   }}
-                >
-                  {st}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Content Area */}
-        {loading ? (
-          <div className="projects-master-detail">
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <SkeletonBlock lines={3} />
-              <SkeletonBlock lines={3} />
-              <SkeletonBlock lines={3} />
-            </div>
-            <SkeletonBlock lines={6} />
-          </div>
-        ) : projects.length === 0 ? (
-          <div
-            className="editorial-sheet"
-            style={{
-              padding: '3rem 2rem',
-              textAlign: 'center',
-              maxWidth: '720px',
-              marginInline: 'auto',
-            }}
-          >
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--accent-teal-dim)',
-                color: 'var(--accent-teal)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <Sparkles size={24} />
-            </div>
-
-            <h2 className="font-display" style={{ fontSize: '1.55rem', margin: '0 0 0.5rem' }}>
-              {hasActiveFilters
-                ? 'No matching projects found'
-                : 'Welcome to your BriefReady workspace'}
-            </h2>
-            <p
-              style={{
-                margin: '0 auto 1.65rem',
-                color: 'var(--text-secondary)',
-                fontSize: '0.95rem',
-                maxWidth: '500px',
-              }}
-            >
-              {hasActiveFilters
-                ? 'Try adjusting your search query or stage filter to see your saved projects.'
-                : 'Turn unstructured client messages into validated requirements, tailored clarification forms, and final execution reports.'}
-            </p>
-
-            {!hasActiveFilters && (
-              <div
-                className="grid-3"
-                style={{
-                  textAlign: 'left',
-                  marginBottom: '1.75rem',
-                  gap: '0.85rem',
-                }}
-              >
-                {[
-                  {
-                    step: '01',
-                    title: 'Analyze Brief',
-                    desc: 'Extract requirements & spot missing scope automatically.',
-                  },
-                  {
-                    step: '02',
-                    title: 'Clarify with Client',
-                    desc: 'Approve questions & share a no-login client form link.',
-                  },
-                  {
-                    step: '03',
-                    title: 'Execution Report',
-                    desc: 'Reanalyze answers & export a structured project plan.',
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.step}
+                />
+                <input
+                  type="text"
+                  aria-label="Search projects"
+                  className="input-field"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search projects..."
+                  style={{
+                    paddingLeft: '2.15rem',
+                    paddingRight: search ? '2rem' : '0.8rem',
+                    paddingBlock: '0.48rem',
+                    fontSize: '0.85rem',
+                  }}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearch('')}
                     style={{
-                      padding: '0.95rem',
-                      borderRadius: 'var(--radius-md)',
-                      background: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-subtle)',
+                      position: 'absolute',
+                      right: '0.55rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-muted)',
+                      display: 'inline-flex',
+                      padding: '0.2rem',
                     }}
                   >
-                    <span
-                      className="font-mono"
-                      style={{ fontSize: '0.72rem', color: 'var(--accent-coral)', fontWeight: 600 }}
-                    >
-                      STEP {item.step}
-                    </span>
-                    <div style={{ fontWeight: 700, fontSize: '0.92rem', margin: '0.2rem 0' }}>
-                      {item.title}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {item.desc}
-                    </div>
-                  </div>
-                ))}
+                    <X size={13} />
+                  </button>
+                )}
               </div>
-            )}
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {hasActiveFilters ? (
-                <button type="button" className="btn-secondary" onClick={resetFilters}>
-                  Reset Filters
+              <select
+                aria-label="Filter by stage"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="input-field"
+                style={{ width: 'auto', minWidth: '175px', paddingBlock: '0.48rem', fontSize: '0.84rem' }}
+              >
+                <option value="All">All Stages</option>
+                {PROJECT_STAGES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Sort projects"
+                value={`${sortBy}:${order}`}
+                onChange={(e) => {
+                  const [s, o] = e.target.value.split(':');
+                  setSortBy(s);
+                  setOrder(o);
+                }}
+                className="input-field"
+                style={{ width: 'auto', minWidth: '175px', paddingBlock: '0.48rem', fontSize: '0.84rem' }}
+              >
+                <option value="updated_at:desc">Last Updated (Newest)</option>
+                <option value="updated_at:asc">Last Updated (Oldest)</option>
+                <option value="created_at:desc">Created Date (Newest)</option>
+                <option value="created_at:asc">Created Date (Oldest)</option>
+                <option value="name:asc">Project Name (A–Z)</option>
+                <option value="name:desc">Project Name (Z–A)</option>
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={resetFilters}
+                  style={{ padding: '0.46rem 0.78rem', fontSize: '0.8rem' }}
+                >
+                  Reset
                 </button>
-              ) : null}
-              <Link to="/workspace" className="btn-primary">
-                <FolderPlus size={16} />
-                {hasActiveFilters ? 'Create New Project' : 'Create Your First Project'}
-              </Link>
+              )}
             </div>
           </div>
-        ) : (
-          <div className="projects-master-detail">
-            {/* Project Cards Column */}
-            <div style={{ display: 'grid', gap: '0.95rem' }}>
-              <AnimatePresence>
-                {projects.map((proj) => {
-                  const isSelected = selectedProject?.id === proj.id;
-                  const isConfirming = confirmDeleteId === proj.id;
-                  const isDeleting = deletingId === proj.id;
 
-                  return (
-                    <motion.div
-                      key={proj.id}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.22, ease: editorialEase }}
-                      className={`project-card${isSelected ? ' is-selected' : ''}`}
-                      onClick={() => setSelectedId(proj.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedId(proj.id);
-                        }
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'flex-start',
-                          gap: '0.85rem',
-                          marginBottom: '0.55rem',
+          <ErrorBanner message={error} onRetry={loadProjects} />
+
+          {loading ? (
+            <div style={{ display: 'grid', gap: '0.85rem' }}>
+              <SkeletonBlock lines={2} />
+              <SkeletonBlock lines={2} />
+            </div>
+          ) : projects.length === 0 ? (
+            <div
+              className="surface-panel"
+              style={{
+                padding: '1.35rem 1.5rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '1rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--accent-teal-dim)',
+                    color: 'var(--accent-teal)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <FolderOpen size={18} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text-primary)' }}>
+                    {hasActiveFilters ? 'No matching projects found' : 'No saved projects yet'}
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    {hasActiveFilters
+                      ? 'Adjust your search or stage filter to view your saved projects.'
+                      : 'Start a new brief above to create your first BriefReady workspace.'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.55rem' }}>
+                {hasActiveFilters && (
+                  <button type="button" className="btn-secondary" onClick={resetFilters}>
+                    Reset Filters
+                  </button>
+                )}
+                <Link to="/workspace" className="btn-primary">
+                  <FolderPlus size={15} />
+                  Create New Brief
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="projects-master-detail">
+              {/* Project Cards Column */}
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
+                <AnimatePresence>
+                  {projects.map((proj) => {
+                    const isSelected = selectedProject?.id === proj.id;
+                    const isConfirming = confirmDeleteId === proj.id;
+                    const isDeleting = deletingId === proj.id;
+
+                    return (
+                      <motion.div
+                        key={proj.id}
+                        layout
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.2, ease: editorialEase }}
+                        className={`project-card${isSelected ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedId(proj.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedId(proj.id);
+                          }
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                          <span
-                            className="font-mono"
-                            style={{ fontSize: '0.74rem', color: 'var(--accent-teal)', fontWeight: 600 }}
-                          >
-                            #{proj.id}
-                          </span>
-                          <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {proj.name}
-                          </h2>
-                        </div>
-                        <StatusBadge status={proj.status} />
-                      </div>
-
-                      <p
-                        style={{
-                          margin: '0 0 0.9rem',
-                          fontSize: '0.88rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.55,
-                        }}
-                      >
-                        {proj.original_description.length > 160
-                          ? `${proj.original_description.slice(0, 160)}...`
-                          : proj.original_description}
-                      </p>
-
-                      {/* Progress Bar */}
-                      <div style={{ marginBottom: '0.9rem' }}>
                         <div
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            fontSize: '0.74rem',
-                            color: 'var(--text-muted)',
-                            marginBottom: '0.28rem',
+                            alignItems: 'flex-start',
+                            gap: '0.8rem',
+                            marginBottom: '0.45rem',
                           }}
                         >
-                          <span>Workflow progress</span>
-                          <span className="font-mono">{proj.progress_percent}%</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
+                              #{proj.id}
+                            </span>
+                            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                              {proj.name}
+                            </h3>
+                          </div>
+                          <StatusBadge status={proj.status} />
                         </div>
+
+                        <p
+                          style={{
+                            margin: '0 0 0.8rem',
+                            fontSize: '0.87rem',
+                            color: 'var(--text-secondary)',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {proj.original_description.length > 150
+                            ? `${proj.original_description.slice(0, 150)}...`
+                            : proj.original_description}
+                        </p>
+
+                        <div style={{ marginBottom: '0.8rem' }}>
+                          <div
+                            style={{
+                              height: '4px',
+                              borderRadius: '999px',
+                              background: 'var(--bg-subtle)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${proj.progress_percent}%`,
+                                height: '100%',
+                                background:
+                                  proj.progress_percent === 100
+                                    ? 'var(--accent-teal)'
+                                    : 'var(--accent-coral)',
+                                transition: 'width 0.35s var(--ease-editorial)',
+                              }}
+                            />
+                          </div>
+                        </div>
+
                         <div
                           style={{
-                            height: '5px',
-                            borderRadius: '999px',
-                            background: 'var(--bg-subtle)',
-                            overflow: 'hidden',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '0.7rem',
+                            paddingTop: '0.7rem',
+                            borderTop: '1px solid var(--border-subtle)',
                           }}
                         >
                           <div
                             style={{
-                              width: `${proj.progress_percent}%`,
-                              height: '100%',
-                              background:
-                                proj.progress_percent === 100
-                                  ? 'var(--accent-teal)'
-                                  : 'var(--accent-coral)',
-                              transition: 'width 0.35s var(--ease-editorial)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.85rem',
+                              flexWrap: 'wrap',
+                              fontSize: '0.75rem',
+                              color: 'var(--text-muted)',
                             }}
-                          />
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                              <Calendar size={12} />
+                              Created {formatDate(proj.created_at)}
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                              <Clock size={12} />
+                              Updated {formatDate(proj.updated_at)}
+                            </span>
+                            <span className="font-mono">{proj.requirements_count} reqs</span>
+                            <span className="font-mono">{proj.responses_count} resp</span>
+                          </div>
+
+                          <div
+                            style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {isConfirming ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-primary"
+                                  disabled={isDeleting}
+                                  onClick={() => handleDelete(proj.id)}
+                                  style={{ padding: '0.36rem 0.78rem', fontSize: '0.75rem' }}
+                                >
+                                  {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-secondary"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  style={{ padding: '0.36rem 0.7rem', fontSize: '0.75rem' }}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete project ${proj.name}`}
+                                  className="btn-secondary"
+                                  onClick={() => setConfirmDeleteId(proj.id)}
+                                  style={{ padding: '0.4rem 0.6rem' }}
+                                >
+                                  <Trash2 size={14} color="var(--accent-coral)" />
+                                </button>
+                                <Link
+                                  to={proj.next_route}
+                                  className="btn-teal"
+                                  style={{ padding: '0.42rem 0.85rem', fontSize: '0.81rem' }}
+                                >
+                                  Reopen
+                                  <ArrowRight size={14} />
+                                </Link>
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
-
-                      {/* Metadata & Actions Row */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: '0.75rem',
-                          paddingTop: '0.75rem',
-                          borderTop: '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.9rem',
-                            flexWrap: 'wrap',
-                            fontSize: '0.76rem',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <Calendar size={12} />
-                            Created {formatDate(proj.created_at)}
-                          </span>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <Clock size={12} />
-                            Updated {formatDate(proj.updated_at)}
-                          </span>
-                          <span className="font-mono">{proj.requirements_count} reqs</span>
-                          <span className="font-mono">{proj.responses_count} resp</span>
-                        </div>
-
-                        <div
-                          style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {isConfirming ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={isDeleting}
-                                onClick={() => handleDelete(proj.id)}
-                                style={{ padding: '0.38rem 0.8rem', fontSize: '0.76rem' }}
-                              >
-                                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={() => setConfirmDeleteId(null)}
-                                style={{ padding: '0.38rem 0.72rem', fontSize: '0.76rem' }}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                aria-label={`Delete project ${proj.name}`}
-                                className="btn-secondary"
-                                onClick={() => setConfirmDeleteId(proj.id)}
-                                style={{ padding: '0.42rem 0.62rem' }}
-                              >
-                                <Trash2 size={14} color="var(--accent-coral)" />
-                              </button>
-                              <Link
-                                to={proj.next_route}
-                                className="btn-teal"
-                                style={{ padding: '0.44rem 0.9rem', fontSize: '0.82rem' }}
-                              >
-                                Reopen
-                                <ArrowRight size={14} />
-                              </Link>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-
-            {/* Interactive Project Preview Panel */}
-            {selectedProject && (
-              <motion.aside
-                key={selectedProject.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, ease: editorialEase }}
-                className="editorial-sheet"
-                style={{
-                  padding: '1.45rem',
-                  position: 'sticky',
-                  top: '7.5rem',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    marginBottom: '0.65rem',
-                  }}
-                >
-                  <span
-                    className="font-mono"
-                    style={{ fontSize: '0.73rem', color: 'var(--accent-teal)', fontWeight: 600 }}
-                  >
-                    PROJECT PREVIEW · #{selectedProject.id}
-                  </span>
-                  <StatusBadge status={selectedProject.status} />
-                </div>
-
-                <h3
-                  className="font-display"
-                  style={{ fontSize: '1.3rem', margin: '0 0 0.55rem', color: 'var(--text-primary)' }}
-                >
-                  {selectedProject.name}
-                </h3>
-
-                <p
-                  style={{
-                    margin: '0 0 1.1rem',
-                    fontSize: '0.86rem',
-                    color: 'var(--text-secondary)',
-                    lineHeight: 1.6,
-                    maxHeight: '115px',
-                    overflowY: 'auto',
-                  }}
-                >
-                  {selectedProject.original_description}
-                </p>
-
-                {/* Quick Metrics */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '0.55rem',
-                    marginBottom: '1.15rem',
-                  }}
-                >
-                  {[
-                    { icon: Layers, label: 'Reqs', val: selectedProject.requirements_count },
-                    { icon: MessageSquare, label: 'Questions', val: selectedProject.questions_count },
-                    { icon: FileText, label: 'Responses', val: selectedProject.responses_count },
-                  ].map((m) => {
-                    const Icon = m.icon;
-                    return (
-                      <div
-                        key={m.label}
-                        style={{
-                          padding: '0.6rem 0.65rem',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-canvas)',
-                          border: '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.3rem',
-                            fontSize: '0.72rem',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          <Icon size={12} />
-                          {m.label}
-                        </div>
-                        <div className="font-display" style={{ fontSize: '1.1rem', marginTop: '0.15rem' }}>
-                          {m.val}
-                        </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
-                </div>
+                </AnimatePresence>
+              </div>
 
-                {/* 9-Stage Pipeline Tracker */}
-                <div style={{ marginBottom: '1.2rem' }}>
-                  <div
-                    className="font-mono"
-                    style={{
-                      fontSize: '0.7rem',
-                      color: 'var(--text-muted)',
-                      marginBottom: '0.6rem',
-                      letterSpacing: '0.06em',
-                    }}
-                  >
-                    WORKFLOW STAGE TRACKER
+              {/* Interactive Project Preview */}
+              {selectedProject && (
+                <motion.aside
+                  key={selectedProject.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: editorialEase }}
+                  className="surface-panel"
+                  style={{
+                    padding: '1.35rem',
+                    position: 'sticky',
+                    top: '5rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.55rem' }}>
+                    <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
+                      PREVIEW · #{selectedProject.id}
+                    </span>
+                    <StatusBadge status={selectedProject.status} />
                   </div>
-                  <div style={{ display: 'grid', gap: '0.42rem' }}>
-                    {PROJECT_STAGES.map((stage, idx) => {
-                      const activeIdx = getStageIndex(selectedProject.status);
-                      const isDone = idx < activeIdx || (idx === activeIdx && selectedProject.progress_percent === 100);
-                      const isCurrent = idx === activeIdx && !isDone;
+
+                  <h3 className="font-display" style={{ fontSize: '1.22rem', margin: '0 0 0.5rem' }}>
+                    {selectedProject.name}
+                  </h3>
+
+                  <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.55, maxHeight: '110px', overflowY: 'auto' }}>
+                    {selectedProject.original_description}
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginBottom: '1rem' }}>
+                    {[
+                      { icon: Layers, label: 'Reqs', val: selectedProject.requirements_count },
+                      { icon: MessageSquare, label: 'Questions', val: selectedProject.questions_count },
+                      { icon: FileText, label: 'Responses', val: selectedProject.responses_count },
+                    ].map((m) => {
+                      const Icon = m.icon;
                       return (
                         <div
-                          key={stage}
+                          key={m.label}
                           style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.55rem',
-                            fontSize: '0.8rem',
-                            color: isCurrent
-                              ? 'var(--text-primary)'
-                              : isDone
-                                ? 'var(--accent-teal)'
-                                : 'var(--text-muted)',
-                            fontWeight: isCurrent ? 700 : isDone ? 600 : 400,
+                            padding: '0.55rem 0.6rem',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--bg-canvas)',
+                            border: '1px solid var(--border-subtle)',
                           }}
                         >
-                          {isDone ? (
-                            <CheckCircle2 size={14} color="var(--accent-teal)" />
-                          ) : (
-                            <span
-                              style={{
-                                width: 14,
-                                height: 14,
-                                borderRadius: '999px',
-                                border: isCurrent
-                                  ? '2px solid var(--accent-coral)'
-                                  : '1.5px solid var(--border-medium)',
-                                background: isCurrent ? 'var(--accent-coral-dim)' : 'transparent',
-                                display: 'inline-block',
-                                flexShrink: 0,
-                              }}
-                            />
-                          )}
-                          <span>{stage}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            <Icon size={11} />
+                            {m.label}
+                          </div>
+                          <div className="font-display" style={{ fontSize: '1.05rem', marginTop: '0.1rem' }}>
+                            {m.val}
+                          </div>
                         </div>
                       );
                     })}
                   </div>
-                </div>
 
-                {/* Timestamps */}
-                <div
-                  style={{
-                    fontSize: '0.76rem',
-                    color: 'var(--text-muted)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '0.75rem 0',
-                    borderTop: '1px solid var(--border-subtle)',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <span>Created {formatDate(selectedProject.created_at)}</span>
-                  <span>Updated {formatDate(selectedProject.updated_at)}</span>
-                </div>
-
-                {/* Direct Jump Actions */}
-                <div style={{ display: 'grid', gap: '0.55rem' }}>
-                  <Link
-                    to={selectedProject.next_route}
-                    className="btn-primary"
-                    style={{ width: '100%' }}
-                  >
-                    Continue at Current Stage
-                    <ArrowRight size={15} />
-                  </Link>
-                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    {[
-                      { label: 'Analysis', path: `/projects/${selectedProject.id}/analysis` },
-                      { label: 'Requirements', path: `/projects/${selectedProject.id}/requirements` },
-                      { label: 'Questions', path: `/projects/${selectedProject.id}/questions` },
-                      { label: 'Client Form', path: `/projects/${selectedProject.id}/form` },
-                      { label: 'Report', path: `/projects/${selectedProject.id}/report` },
-                    ].map((link) => (
-                      <Link
-                        key={link.label}
-                        to={link.path}
-                        className="btn-secondary"
-                        style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', flex: '1 1 auto' }}
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
+                  <div style={{ marginBottom: '1.05rem' }}>
+                    <div className="font-mono" style={{ fontSize: '0.69rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                      STAGE TRACKER
+                    </div>
+                    <div style={{ display: 'grid', gap: '0.38rem' }}>
+                      {PROJECT_STAGES.map((stage, idx) => {
+                        const activeIdx = getStageIndex(selectedProject.status);
+                        const isDone = idx < activeIdx || (idx === activeIdx && selectedProject.progress_percent === 100);
+                        const isCurrent = idx === activeIdx && !isDone;
+                        return (
+                          <div
+                            key={stage}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.5rem',
+                              fontSize: '0.78rem',
+                              color: isCurrent ? 'var(--text-primary)' : isDone ? 'var(--accent-teal)' : 'var(--text-muted)',
+                              fontWeight: isCurrent ? 700 : isDone ? 600 : 400,
+                            }}
+                          >
+                            {isDone ? (
+                              <CheckCircle2 size={13} color="var(--accent-teal)" />
+                            ) : (
+                              <span
+                                style={{
+                                  width: 13,
+                                  height: 13,
+                                  borderRadius: '999px',
+                                  border: isCurrent ? '2px solid var(--accent-coral)' : '1.5px solid var(--border-medium)',
+                                  background: isCurrent ? 'var(--accent-coral-dim)' : 'transparent',
+                                  display: 'inline-block',
+                                  flexShrink: 0,
+                                }}
+                              />
+                            )}
+                            <span>{stage}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              </motion.aside>
-            )}
-          </div>
-        )}
+
+                  <div style={{ display: 'grid', gap: '0.5rem' }}>
+                    <Link to={selectedProject.next_route} className="btn-primary" style={{ width: '100%' }}>
+                      Continue at Current Stage
+                      <ArrowRight size={15} />
+                    </Link>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {[
+                        { label: 'Analysis', path: `/projects/${selectedProject.id}/analysis` },
+                        { label: 'Requirements', path: `/projects/${selectedProject.id}/requirements` },
+                        { label: 'Questions', path: `/projects/${selectedProject.id}/questions` },
+                        { label: 'Client Form', path: `/projects/${selectedProject.id}/form` },
+                        { label: 'Report', path: `/projects/${selectedProject.id}/report` },
+                      ].map((link) => (
+                        <Link
+                          key={link.label}
+                          to={link.path}
+                          className="btn-secondary"
+                          style={{ padding: '0.32rem 0.6rem', fontSize: '0.74rem', flex: '1 1 auto' }}
+                        >
+                          {link.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </motion.aside>
+              )}
+            </div>
+          )}
+        </section>
       </PageTransition>
     </WorkspaceLayout>
   );
