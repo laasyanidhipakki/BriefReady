@@ -49,79 +49,103 @@ export default function AnalysisDashboardPage() {
   return (
     <WorkspaceLayout>
       <PageTransition>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-          <div>
-            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-              ANALYSIS OVERVIEW
-            </span>
-            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.5rem)', lineHeight: 1.1, margin: '0.25rem 0 0' }}>
-              Initial Project Breakdown
-            </h1>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-            <Link to={`/projects/${projectId}/requirements`} className="btn-secondary">
-              Inspect Requirements
-            </Link>
-            <Link to={`/projects/${projectId}/questions`} className="btn-primary">
-              Review Questions
-              <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-
         <ErrorBanner message={error} onRetry={loadAnalysis} />
 
         {loading ? (
           <div style={{ display: 'grid', gap: '1rem' }}>
+            <SkeletonBlock lines={4} />
             <SkeletonBlock lines={3} />
             <SkeletonBlock lines={4} />
           </div>
         ) : data ? (
-          <>
-            {/* Editorial Metric Strip (Hairline-divided, not repetitive cards) */}
-            <div
-              className="grid-3"
-              style={{
-                padding: '1.35rem 0',
-                borderTop: '1px solid var(--border-subtle)',
-                borderBottom: '1px solid var(--border-subtle)',
-                marginBottom: '2rem',
-              }}
-            >
-              <div>
-                <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  SUPPORTED REQUIREMENTS
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
+            {/* Unified Project Header & Metrics Sheet */}
+            <section className="editorial-sheet" style={{ padding: '1.75rem 1.85rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  flexWrap: 'wrap',
+                  gap: '1.15rem',
+                  paddingBottom: '1.45rem',
+                  borderBottom: '1px solid var(--border-subtle)',
+                }}
+              >
+                <div style={{ minWidth: '220px', flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                    <span className="font-mono" style={{ fontSize: '0.73rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
+                      ANALYSIS OVERVIEW
+                    </span>
+                    {data.project.updated_at && (
+                      <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        · Updated {new Date(data.project.updated_at).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <h1
+                    className="font-display"
+                    style={{
+                      fontSize: 'clamp(1.65rem, 2.8vw, 2.2rem)',
+                      lineHeight: 1.15,
+                      margin: 0,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {data.project.name || 'Initial Project Breakdown'}
+                  </h1>
                 </div>
-                <div className="font-display" style={{ fontSize: '2.35rem', lineHeight: 1.1, color: 'var(--accent-teal)', marginTop: '0.25rem' }}>
-                  <AnimatedCounter value={supportedCount} />
-                  <span style={{ fontSize: '1.15rem', color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
-                    / {requirements.length}
-                  </span>
+
+                <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                  <Link to={`/projects/${projectId}/requirements`} className="btn-secondary">
+                    Inspect Requirements
+                  </Link>
+                  <Link to={`/projects/${projectId}/questions`} className="btn-primary">
+                    Review Questions
+                    <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
 
-              <div>
-                <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  MISSING DECISIONS
+              {/* Integrated Overview Statistics */}
+              <div
+                className="grid-3"
+                style={{ paddingTop: '1.35rem', gap: '1.25rem' }}
+              >
+                <div>
+                  <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                    SUPPORTED REQUIREMENTS
+                  </div>
+                  <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--accent-teal)', marginTop: '0.3rem' }}>
+                    <AnimatedCounter value={supportedCount} />
+                    <span style={{ fontSize: '1.05rem', color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
+                      / {requirements.length}
+                    </span>
+                  </div>
                 </div>
-                <div className="font-display" style={{ fontSize: '2.35rem', lineHeight: 1.1, color: 'var(--accent-coral)', marginTop: '0.25rem' }}>
-                  <AnimatedCounter value={missingInfo.length} />
-                </div>
-              </div>
 
-              <div>
-                <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  CLARIFICATION QUESTIONS
+                <div>
+                  <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                    MISSING DECISIONS
+                  </div>
+                  <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--accent-coral)', marginTop: '0.3rem' }}>
+                    <AnimatedCounter value={missingInfo.length} />
+                  </div>
                 </div>
-                <div className="font-display" style={{ fontSize: '2.35rem', lineHeight: 1.1, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
-                  <AnimatedCounter value={questions.length} />
+
+                <div>
+                  <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                    CLARIFICATION QUESTIONS
+                  </div>
+                  <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--text-primary)', marginTop: '0.3rem' }}>
+                    <AnimatedCounter value={questions.length} />
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Original Client Brief */}
-            <section className="editorial-sheet" style={{ padding: '1.65rem', marginBottom: '2.25rem' }}>
+            <section className="editorial-sheet" style={{ padding: '1.55rem 1.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                   ORIGINAL CLIENT BRIEF
@@ -130,20 +154,20 @@ export default function AnalysisDashboardPage() {
                   <span className="badge badge-coral">{reviewCount} Needs Review</span>
                 )}
               </div>
-              <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.65, color: 'var(--text-primary)' }}>
+              <p style={{ margin: 0, fontSize: '0.98rem', lineHeight: 1.68, color: 'var(--text-primary)' }}>
                 {data.project.original_description}
               </p>
             </section>
 
-            {/* Missing Information Gaps (Clean Hairline List) */}
-            <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem' }}>
-                <h2 className="font-display" style={{ fontSize: '1.3rem', margin: 0 }}>
+            {/* Missing Information Gaps */}
+            <section className="editorial-sheet" style={{ padding: '1.55rem 1.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.9rem' }}>
+                <h2 className="font-display" style={{ fontSize: '1.25rem', margin: 0 }}>
                   Missing Project Information ({missingInfo.length})
                 </h2>
               </div>
               {missingInfo.length === 0 ? (
-                <p style={{ color: 'var(--text-secondary)' }}>
+                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
                   No major missing project aspects were flagged.
                 </p>
               ) : (
@@ -181,7 +205,7 @@ export default function AnalysisDashboardPage() {
                               marginTop: '0.75rem',
                               padding: '0.85rem 1rem',
                               borderRadius: 'var(--radius-sm)',
-                              background: '#FFFFFF',
+                              background: 'var(--bg-canvas)',
                               border: '1px solid var(--border-subtle)',
                               fontSize: '0.86rem',
                               color: 'var(--text-secondary)',
@@ -199,7 +223,7 @@ export default function AnalysisDashboardPage() {
                 </div>
               )}
             </section>
-          </>
+          </div>
         ) : null}
       </PageTransition>
     </WorkspaceLayout>

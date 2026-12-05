@@ -258,27 +258,64 @@ select {
   }
 }
 
-.workspace-nav-link {
+.workspace-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(250, 248, 243, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.workspace-topbar.is-scrolled {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 20px rgba(48, 49, 46, 0.05);
+}
+
+.workspace-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.workspace-rail {
+  position: sticky;
+  top: 5.5rem;
+  background: var(--bg-sheet);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 0.85rem;
+  box-shadow: 0 2px 10px rgba(48, 49, 46, 0.03);
+}
+
+.workspace-rail-link {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.7rem 1rem 0.85rem;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  font-size: 1.125rem;
+  gap: 0.65rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
   font-weight: 500;
-  white-space: nowrap;
   color: var(--text-secondary);
   transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s var(--ease-editorial);
 }
 
-.workspace-nav-link:hover {
-  color: var(--accent-teal);
-  background-color: var(--accent-teal-dim);
-  transform: translateY(-1px);
+.workspace-rail-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  transform: translateX(2px);
 }
 
-.workspace-nav-link:focus-visible,
+.workspace-rail-link.is-active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.workspace-rail-link:focus-visible,
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
 .btn-teal:focus-visible {
@@ -286,23 +323,31 @@ select {
   outline-offset: 2px;
 }
 
-.workspace-desktop-nav {
-  display: flex;
-}
-
 .workspace-mobile-toggle {
   display: none;
 }
 
-@media (max-width: 1024px) {
-  .workspace-nav-link {
-    font-size: 1rem;
-    padding: 0.6rem 0.75rem 0.75rem;
+.workspace-mobile-stages {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .workspace-shell {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .workspace-rail {
+    display: none;
+  }
+  .workspace-mobile-stages {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
   }
 }
 
 @media (max-width: 860px) {
-  .workspace-desktop-nav,
   .workspace-desktop-actions {
     display: none !important;
   }
