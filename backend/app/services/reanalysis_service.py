@@ -15,7 +15,7 @@ from app.models.project import ClarificationQuestion, ReanalysisResult
 from app.schemas.project import PostClarificationReanalysisResponse
 
 _UNCLEAR_ANSWER_PATTERN = re.compile(
-    r"^(?:not sure|unsure|tbd|to be decided|idk|don't know|do not know|maybe|later|n/a|none|unknown)\.?$",
+    r"^(?:not sure|not sure yet|unsure|tbd|to be decided|idk|don't know|do not know|maybe|later|n/a|none|unknown)\.?$",
     re.IGNORECASE,
 )
 
@@ -222,11 +222,18 @@ def run_post_clarification_reanalysis(
     remaining_missing: list[dict[str, Any]] = []
 
     for m in initial_missing:
+        m_tokens = set(re.findall(r"[a-z0-9]+", m.suggested_question.lower()))
         matching_substantive = [
             ref
             for ref in substantive_answers
             if m.category.lower() in ref["question_text"].lower()
             or ref["question_text"].strip().lower() in m.suggested_question.lower()
+            or (
+                m_tokens
+                and len(m_tokens & set(re.findall(r"[a-z0-9]+", ref["question_text"].lower())))
+                / len(m_tokens)
+                >= 0.55
+            )
         ]
         if m.category not in still_missing_categories or matching_substantive:
             resolved_missing.append(

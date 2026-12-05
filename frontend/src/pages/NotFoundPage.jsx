@@ -22,12 +22,12 @@ export default function NotFoundPage() {
               height: 44,
               margin: '0 auto 1.25rem',
               borderRadius: 'var(--radius-md)',
-              background: 'var(--accent-primary-dim)',
-              border: '1px solid var(--accent-primary-border)',
+              background: 'var(--accent-coral-dim)',
+              border: '1px solid var(--accent-coral-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-primary)',
+              color: 'var(--accent-coral)',
             }}
           >
             <FileQuestion size={20} />

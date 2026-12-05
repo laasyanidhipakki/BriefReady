@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.security import get_current_user, verify_project_ownership
+
 from app.database.session import get_db
 from app.forms.form_generator import generate_clarification_form, get_project_form
 from app.forms.link_service import (
@@ -9,7 +11,7 @@ from app.forms.link_service import (
     get_shareable_link,
 )
 from app.forms.response_service import get_project_form_responses
-from app.models.project import ClarificationForm
+from app.models.project import ClarificationForm, User
 from app.schemas.project import (
     ClarificationFormResponse,
     ClientResponseItemResponse,
@@ -20,7 +22,7 @@ from app.schemas.project import (
     ShareableLinkResponse,
 )
 
-router = APIRouter(tags=["forms"])
+router = APIRouter(tags=["forms"], dependencies=[Depends(get_current_user)])
 
 
 def _to_form_response(form: ClarificationForm) -> ClarificationFormResponse:
@@ -46,9 +48,11 @@ def _to_form_response(form: ClarificationForm) -> ClarificationFormResponse:
 def create_project_form(
     project_id: int,
     payload: FormGenerateRequest | None = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClarificationFormResponse:
     """Generate a client clarification form from approved project questions."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form = generate_clarification_form(
             db=db,
@@ -94,9 +98,11 @@ def _to_link_response(form: ClarificationForm, public_url: str) -> ShareableLink
 def create_or_get_form_link(
     project_id: int,
     payload: ShareableLinkRequest | None = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShareableLinkResponse:
     """Generate or retrieve an active shareable public link for a project's form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, public_url = generate_shareable_link(
             db=db,
@@ -123,9 +129,11 @@ def create_or_get_form_link(
 )
 def retrieve_form_link(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShareableLinkResponse:
     """Retrieve an existing active shareable link without generating a new token."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, public_url = get_shareable_link(db=db, project_id=project_id)
     except LookupError as exc:
@@ -148,9 +156,11 @@ def retrieve_form_link(
 )
 def deactivate_form_link(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Deactivate the shareable public link for a project's form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         deactivate_shareable_link(db=db, project_id=project_id)
     except LookupError as exc:
@@ -168,9 +178,11 @@ def deactivate_form_link(
 )
 def retrieve_project_form_responses(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ProjectResponsesSummaryResponse:
     """Retrieve client responses submitted for a project's clarification form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, responses = get_project_form_responses(db=db, project_id=project_id)
     except LookupError as exc:
@@ -205,9 +217,11 @@ def retrieve_project_form_responses(
 )
 def retrieve_project_form(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClarificationFormResponse:
     """Retrieve the active client clarification form for a project."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form = get_project_form(db=db, project_id=project_id)
     except LookupError as exc:
@@ -244,9 +258,11 @@ def _to_link_response(form: ClarificationForm, public_url: str) -> ShareableLink
 def create_or_get_form_link(
     project_id: int,
     payload: ShareableLinkRequest | None = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShareableLinkResponse:
     """Generate or retrieve an active shareable public link for a project's form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, public_url = generate_shareable_link(
             db=db,
@@ -273,9 +289,11 @@ def create_or_get_form_link(
 )
 def retrieve_form_link(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShareableLinkResponse:
     """Retrieve an existing active shareable link without generating a new token."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, public_url = get_shareable_link(db=db, project_id=project_id)
     except LookupError as exc:
@@ -298,9 +316,11 @@ def retrieve_form_link(
 )
 def deactivate_form_link(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Deactivate the shareable public link for a project's form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         deactivate_shareable_link(db=db, project_id=project_id)
     except LookupError as exc:
@@ -318,9 +338,11 @@ def deactivate_form_link(
 )
 def retrieve_project_form_responses(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ProjectResponsesSummaryResponse:
     """Retrieve client responses submitted for a project's clarification form."""
+    verify_project_ownership(db, project_id, current_user)
     try:
         form, responses = get_project_form_responses(db=db, project_id=project_id)
     except LookupError as exc:

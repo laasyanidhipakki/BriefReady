@@ -12,14 +12,14 @@ export function ErrorBanner({ message, onRetry }) {
         gap: '1rem',
         padding: '0.9rem 1.15rem',
         borderRadius: 'var(--radius-md)',
-        background: 'var(--status-rejected-bg)',
-        border: '1px solid var(--status-rejected-border)',
-        color: 'var(--status-rejected)',
+        background: 'var(--accent-coral-dim)',
+        border: '1px solid var(--accent-coral-border)',
+        color: 'var(--text-primary)',
         marginBottom: '1.25rem',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', fontWeight: 500 }}>
-        <AlertCircle size={17} style={{ flexShrink: 0 }} />
+        <AlertCircle size={17} color="var(--accent-coral-hover)" style={{ flexShrink: 0 }} />
         <span>{message}</span>
       </div>
       {onRetry && (

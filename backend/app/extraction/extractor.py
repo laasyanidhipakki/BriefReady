@@ -8,10 +8,18 @@ _CLAUSE_SPLIT_PATTERN = re.compile(
 )
 
 
+_BULLET_PREFIX_PATTERN = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s+")
+
+
 def _split_clauses(sentence: str) -> list[str]:
     """Split a compound sentence into individual requirement clauses when safe."""
     parts = _CLAUSE_SPLIT_PATTERN.split(sentence)
-    return [part.strip().rstrip(",").strip() for part in parts if part.strip()]
+    cleaned: list[str] = []
+    for part in parts:
+        item = _BULLET_PREFIX_PATTERN.sub("", part.strip().rstrip(",").strip())
+        if item:
+            cleaned.append(item)
+    return cleaned
 
 
 def _normalize_for_dedup(statement: str) -> str:

@@ -7,6 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class ProjectAnalysisRequest(BaseModel):
     """Request schema for submitting a project description for analysis."""
 
+    project_name: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Optional project title.",
+    )
     description: str = Field(
         ...,
         min_length=1,
@@ -61,6 +66,8 @@ class ClarificationQuestionResponse(BaseModel):
     related_requirement_id: int | None
     question_text: str
     reason: str
+    field_type: str = "Short text"
+    options: list[str] | None = None
     status: str
     created_at: datetime
 
@@ -71,7 +78,25 @@ class ProjectResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    name: str
     original_description: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProjectSummaryResponse(BaseModel):
+    """Summary schema for a user's project dashboard row."""
+
+    id: int
+    name: str
+    original_description: str
+    status: str
+    next_route: str
+    progress_percent: int
+    requirements_count: int
+    questions_count: int
+    responses_count: int
+    has_report: bool
     created_at: datetime
     updated_at: datetime
 
@@ -98,6 +123,8 @@ class QuestionCreateRequest(BaseModel):
     question_text: str = Field(..., min_length=1, max_length=2000)
     reason: str = Field(default="Added by freelancer", max_length=500)
     related_requirement_id: int | None = None
+    field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] = "Short text"
+    options: list[str] | None = None
 
     @field_validator("question_text")
     @classmethod
@@ -106,9 +133,11 @@ class QuestionCreateRequest(BaseModel):
 
 
 class QuestionUpdateRequest(BaseModel):
-    """Request schema for editing a clarification question's text."""
+    """Request schema for editing a clarification question's text and options."""
 
     question_text: str = Field(..., min_length=1, max_length=2000)
+    field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] | None = None
+    options: list[str] | None = None
 
     @field_validator("question_text")
     @classmethod
@@ -145,6 +174,7 @@ class FormQuestionResponse(BaseModel):
     clarification_question_id: int
     question_text: str
     field_type: str
+    options: list[str] | None = None
     display_order: int
 
 
@@ -185,6 +215,7 @@ class PublicFormQuestionResponse(BaseModel):
     question_id: int
     question_text: str
     field_type: str
+    options: list[str] | None = None
     display_order: int
 
 
@@ -201,6 +232,8 @@ class AnswerSubmissionItem(BaseModel):
 
     question_id: int = Field(..., gt=0)
     answer: str | bool | list[str]
+    other_text: str | None = Field(default=None, max_length=1000)
+    additional_details: str | None = Field(default=None, max_length=2000)
 
 
 class PublicFormSubmissionRequest(BaseModel):
@@ -243,6 +276,7 @@ class ProjectAnalysisPipelineResponse(BaseModel):
     """Complete structured response returned by the initial project analysis pipeline."""
 
     project_id: int
+    project_name: str
     original_description: str
     cleaned_description: str
     extracted_requirements: list[dict[str, Any]]
@@ -277,16 +311,19 @@ class ReportGenerateRequest(BaseModel):
 
 
 class ExecutionReportSections(BaseModel):
-    """Structured 8-section final project execution report."""
+    """Developer-focused 9-section final project execution specification."""
 
     project_overview: dict[str, Any]
-    confirmed_requirements: dict[str, Any]
+    features_to_implement: list[dict[str, Any]]
+    functional_requirements: list[dict[str, Any]]
+    ui_and_design_requirements: list[dict[str, Any]]
+    technical_requirements: dict[str, Any]
     deliverables: list[dict[str, Any]]
-    development_plan: list[dict[str, Any]]
-    technical_specifications: dict[str, Any]
-    remaining_unresolved_information: dict[str, Any]
+    development_tasks: list[dict[str, Any]]
+    dependencies_and_constraints: list[dict[str, Any]]
+    unresolved_decisions: dict[str, Any]
     ai_recommendations: list[dict[str, Any]]
-    final_implementation_checklist: list[dict[str, Any]]
+    implementation_checklist: list[dict[str, Any]]
 
 
 class ExecutionReportResponse(BaseModel):
@@ -300,3 +337,74 @@ class ExecutionReportResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     report: ExecutionReportSections
+
+
+class UserSignupRequest(BaseModel):
+    """Request schema for registering a new freelancer account."""
+
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+            raise ValueError("Please enter a valid email address.")
+        return cleaned
+
+
+class UserLoginRequest(BaseModel):
+    """Request schema for authenticating an existing freelancer."""
+
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=1, max_length=128)
+    remember_me: bool = False
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class UserResponse(BaseModel):
+    """Publicly safe freelancer profile schema."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+    created_at: datetime
+
+
+class AuthTokenResponse(BaseModel):
+    """Response returned on successful signup or login."""
+
+    access_token: str
+    token_type: str = "bearer"
+    expires_at: datetime
+    user: UserResponse
+
+
+class UserProfileUpdateRequest(BaseModel):
+    """Request schema for updating freelancer profile details."""
+
+    full_name: str = Field(..., min_length=2, max_length=120)
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned

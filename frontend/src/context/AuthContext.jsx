@@ -31,6 +31,9 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const res = await api.login(credentials);
+    if (!res?.access_token || !res?.user) {
+      throw new Error('Unexpected authentication response from server.');
+    }
     setStoredToken(res.access_token);
     setUser(res.user);
     return res.user;
@@ -38,6 +41,9 @@ export function AuthProvider({ children }) {
 
   const signup = async (payload) => {
     const res = await api.signup(payload);
+    if (!res?.access_token || !res?.user) {
+      throw new Error('Unexpected signup response from server.');
+    }
     setStoredToken(res.access_token);
     setUser(res.user);
     return res.user;
@@ -50,6 +56,8 @@ export function AuthProvider({ children }) {
       // Clear local session regardless
     } finally {
       setStoredToken(null);
+      localStorage.removeItem('briefready_active_project_id');
+      localStorage.removeItem('briefready_recent_projects');
       setUser(null);
     }
   };

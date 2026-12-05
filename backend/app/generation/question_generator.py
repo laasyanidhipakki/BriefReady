@@ -22,17 +22,26 @@ def _build_requirement_question(statement: str, reason: str) -> str:
 
     if "splitting" in lower_reason or "both functional" in lower_reason:
         question = (
-            f"Regarding '{clean_stmt}', could you clarify the specific features "
-            "and any speed or quality targets you expect?"
+            f"Regarding '{clean_stmt}', what specific behavior do you expect "
+            "from this feature?"
+        )
+    elif "conflicts" in lower_reason:
+        question = (
+            f"Regarding '{clean_stmt}', could you clarify which rule should apply?"
         )
     elif "partially matches" in lower_reason:
-        question = f"Could you confirm what is specifically required for '{clean_stmt}'?"
+        question = f"Could you confirm what you need for '{clean_stmt}'?"
     else:
         question = (
-            f"Could you describe in more detail what you mean by '{clean_stmt}' "
-            "and what the system should specifically do?"
+            f"Regarding '{clean_stmt}', could you describe what you would like "
+            "this part to look like or do?"
         )
     return _ensure_question_mark(question)
+
+
+def _question_tokens(text: str) -> set[str]:
+    stop = {"the", "a", "an", "to", "for", "of", "and", "or", "in", "on", "is", "are", "you", "your", "would", "like", "could", "what", "how", "should", "do", "does"}
+    return {t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in stop}
 
 
 def generate_clarification_questions(
@@ -48,6 +57,7 @@ def generate_clarification_questions(
     """
     questions: list[dict[str, Any]] = []
     seen_questions: set[str] = set()
+    seen_token_sets: list[set[str]] = []
     seen_req_ids: set[str] = set()
 
     def _add_question(
@@ -55,15 +65,25 @@ def generate_clarification_questions(
         related_requirement_id: str | None,
         related_category: str | None,
         reason: str,
+        field_type: str = "Short text",
+        options: list[str] | None = None,
     ) -> None:
         formatted = _ensure_question_mark(question_text)
         norm = _normalize_question(formatted)
         if not norm or norm in seen_questions:
             return
+        q_tokens = _question_tokens(formatted)
+        if q_tokens and any(
+            len(q_tokens & prev) / max(len(q_tokens), len(prev)) >= 0.8
+            for prev in seen_token_sets
+        ):
+            return
         if related_requirement_id and related_requirement_id in seen_req_ids:
             return
 
         seen_questions.add(norm)
+        if q_tokens:
+            seen_token_sets.append(q_tokens)
         if related_requirement_id:
             seen_req_ids.add(related_requirement_id)
 
@@ -74,6 +94,8 @@ def generate_clarification_questions(
                 "related_requirement_id": related_requirement_id,
                 "related_category": related_category,
                 "reason": reason,
+                "field_type": field_type,
+                "options": options,
                 "status": "pending",
                 "editable": True,
             }
@@ -102,6 +124,8 @@ def generate_clarification_questions(
                 related_requirement_id=req_id,
                 related_category=None,
                 reason=reason,
+                field_type="Long text",
+                options=None,
             )
 
     # 2. Process classified requirements (Unclear items not already covered by validated)
@@ -123,6 +147,8 @@ def generate_clarification_questions(
                 related_requirement_id=req_id,
                 related_category=None,
                 reason=reason,
+                field_type="Long text",
+                options=None,
             )
 
     # 3. Process missing information items
@@ -141,6 +167,8 @@ def generate_clarification_questions(
                 related_requirement_id=None,
                 related_category=category,
                 reason=reason,
+                field_type=item.get("field_type") or "Short text",
+                options=item.get("options"),
             )
 
     return {

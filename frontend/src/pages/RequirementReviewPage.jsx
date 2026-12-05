@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { PageTransition } from '../components/motion/MotionPrimitives';
+import { ExpandableSection, PageTransition } from '../components/motion/MotionPrimitives';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function RequirementReviewPage() {
@@ -142,7 +142,7 @@ export default function RequirementReviewPage() {
                     </div>
                   </div>
 
-                  {isExpanded && (
+                  <ExpandableSection isOpen={isExpanded}>
                     <div
                       style={{
                         marginTop: '0.75rem',
@@ -162,7 +162,7 @@ export default function RequirementReviewPage() {
                         {req.validation_reason}
                       </div>
                     </div>
-                  )}
+                  </ExpandableSection>
                 </div>
               );
             })}

@@ -28,6 +28,15 @@ def client_and_session(tmp_path: Path):
 
     app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as client:
+        signup = client.post(
+            "/api/v1/auth/signup",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+        client.headers.update({"Authorization": f"Bearer {signup.json()['access_token']}"})
         yield client, session_factory
 
     app.dependency_overrides.clear()
@@ -62,17 +71,37 @@ def _setup_project_until_submission(
     form_questions = public_form["questions"]
 
     if answers_override is not None:
-        answers_payload = [
-            {
-                "question_id": fq["question_id"],
-                "answer": answers_override.get(i, "Confirmed details provided."),
-            }
-            for i, fq in enumerate(form_questions)
-        ]
-        client.post(
+        answers_payload = []
+        for i, fq in enumerate(form_questions):
+            val = answers_override.get(i, "Confirmed details provided.")
+            if fq["field_type"] == "Multiple choice" and fq.get("options"):
+                if isinstance(val, list):
+                    answers_payload.append({"question_id": fq["question_id"], "answer": val})
+                elif val in fq["options"]:
+                    answers_payload.append({"question_id": fq["question_id"], "answer": [val]})
+                elif val == "Not sure":
+                    answers_payload.append({"question_id": fq["question_id"], "answer": ["Not sure yet"]})
+                else:
+                    answers_payload.append(
+                        {"question_id": fq["question_id"], "answer": ["Other"], "other_text": str(val)}
+                    )
+            elif fq["field_type"] == "Single choice" and fq.get("options"):
+                if val in fq["options"]:
+                    answers_payload.append({"question_id": fq["question_id"], "answer": val})
+                elif val == "Not sure":
+                    answers_payload.append({"question_id": fq["question_id"], "answer": "Not sure yet"})
+                else:
+                    answers_payload.append(
+                        {"question_id": fq["question_id"], "answer": "Other", "other_text": str(val)}
+                    )
+            else:
+                answers_payload.append({"question_id": fq["question_id"], "answer": val})
+
+        submit_resp = client.post(
             f"/api/v1/public/forms/{token}/submit",
             json={"answers": answers_payload},
         )
+        assert submit_resp.status_code == 201
 
     return project_id, token, form_questions
 

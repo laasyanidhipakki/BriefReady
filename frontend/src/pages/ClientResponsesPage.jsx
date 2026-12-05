@@ -84,7 +84,7 @@ export default function ClientResponsesPage() {
               <StaggerItem key={item.id}>
                 <div className="surface-panel" style={{ padding: '1.35rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
+                    <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
                       RESPONSE #{item.id} · {item.field_type}
                     </span>
                     <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
@@ -99,7 +99,7 @@ export default function ClientResponsesPage() {
                       padding: '0.8rem 1rem',
                       borderRadius: 'var(--radius-sm)',
                       background: 'var(--bg-canvas)',
-                      border: '1px solid var(--status-confirmed-border)',
+                      border: '1px solid var(--accent-teal-border)',
                       color: 'var(--text-primary)',
                       fontWeight: 500,
                     }}

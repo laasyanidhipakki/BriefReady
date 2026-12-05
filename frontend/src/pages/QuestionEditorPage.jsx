@@ -40,6 +40,12 @@ export default function QuestionEditorPage() {
   const [newQuestionType, setNewQuestionType] = useState('Short text');
   const [newOptionsText, setNewOptionsText] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const flashSaved = (msg = 'Saved') => {
+    setSavedNotice(msg);
+    setTimeout(() => setSavedNotice(''), 2200);
+  };
 
   const loadQuestions = useCallback(async () => {
     setLoading(true);
@@ -70,6 +76,7 @@ export default function QuestionEditorPage() {
     try {
       const updated = await api.updateQuestionStatus(projectId, questionId, status);
       setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+      flashSaved(`Marked ${status}`);
     } catch (err) {
       setError(err.message || 'Failed to update question status.');
     } finally {
@@ -100,6 +107,7 @@ export default function QuestionEditorPage() {
       });
       setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
       setEditingId(null);
+      flashSaved('Question saved');
     } catch (err) {
       setError(err.message || 'Failed to save question edit.');
     } finally {
@@ -147,6 +155,7 @@ export default function QuestionEditorPage() {
       setNewQuestionText('');
       setNewQuestionReason('');
       setNewOptionsText('');
+      flashSaved('Question added');
     } catch (err) {
       setError(err.message || 'Failed to add custom question.');
     } finally {
@@ -169,8 +178,21 @@ export default function QuestionEditorPage() {
             </h1>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <span className="badge badge-confirmed">{approvedCount} Approved</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+            <AnimatePresence>
+              {savedNotice && (
+                <motion.span
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="badge badge-teal"
+                >
+                  <Check size={12} />
+                  {savedNotice}
+                </motion.span>
+              )}
+            </AnimatePresence>
+            <span className="badge badge-teal">{approvedCount} Approved</span>
             <Link to={`/projects/${projectId}/form`} className="btn-primary">
               Build Client Form
               <ArrowRight size={15} />
@@ -343,9 +365,9 @@ export default function QuestionEditorPage() {
                         className="btn-secondary"
                         disabled={isBusy}
                         onClick={() => handleStatusChange(q.id, 'Approved')}
-                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--status-confirmed-border)' }}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-teal-border)' }}
                       >
-                        <Check size={14} color="var(--status-confirmed)" />
+                        <Check size={14} color="var(--accent-teal)" />
                         Approve
                       </button>
 
@@ -354,9 +376,9 @@ export default function QuestionEditorPage() {
                         className="btn-secondary"
                         disabled={isBusy}
                         onClick={() => handleStatusChange(q.id, 'Rejected')}
-                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--status-rejected-border)' }}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-coral-border)' }}
                       >
-                        <X size={14} color="var(--status-rejected)" />
+                        <X size={14} color="var(--accent-coral)" />
                         Reject
                       </button>
 

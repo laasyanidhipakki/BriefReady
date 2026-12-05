@@ -35,6 +35,15 @@ def client_and_session(tmp_path: Path):
 
     app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as client:
+        signup = client.post(
+            "/api/v1/auth/signup",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+        client.headers.update({"Authorization": f"Bearer {signup.json()['access_token']}"})
         yield client, session_factory
 
     app.dependency_overrides.clear()
@@ -47,7 +56,7 @@ def _seed_shareable_form(
     questions: list[str],
     expires_in_days: int | None = None,
 ) -> tuple[int, str, list[int]]:
-    project = create_project(db, description)
+    project = create_project(db, description, user_id=1)
     project_id = project.id
     for q_text in questions:
         q = add_custom_question(db, project_id, q_text)

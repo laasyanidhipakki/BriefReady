@@ -44,6 +44,7 @@ def access_public_form(
                 question_id=q.id,
                 question_text=q.question_text,
                 field_type=q.field_type,
+                options=q.options,
                 display_order=q.display_order,
             )
             for q in form.form_questions

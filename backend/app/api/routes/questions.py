@@ -1,15 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.security import get_current_user, verify_project_ownership
+
 from app.database.repository import (
     add_custom_question,
     delete_question,
-    get_project_by_id,
     get_project_questions,
     update_question_status,
     update_question_text,
 )
 from app.database.session import get_db
+from app.models.project import User
 from app.schemas.project import (
     ClarificationQuestionResponse,
     QuestionCreateRequest,
@@ -17,7 +19,7 @@ from app.schemas.project import (
     QuestionUpdateRequest,
 )
 
-router = APIRouter(tags=["questions"])
+router = APIRouter(tags=["questions"], dependencies=[Depends(get_current_user)])
 
 
 def _ensure_project_exists(db: Session, project_id: int) -> None:
@@ -34,10 +36,11 @@ def _ensure_project_exists(db: Session, project_id: int) -> None:
 )
 def list_project_questions(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ClarificationQuestionResponse]:
     """Retrieve all clarification questions associated with a project."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     questions = get_project_questions(db, project_id)
     return [ClarificationQuestionResponse.model_validate(q) for q in questions]
 
@@ -48,10 +51,11 @@ def list_project_questions(
 )
 def list_approved_questions(
     project_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ClarificationQuestionResponse]:
     """Retrieve only approved clarification questions for a project."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     questions = get_project_questions(db, project_id, status="Approved")
     return [ClarificationQuestionResponse.model_validate(q) for q in questions]
 
@@ -64,10 +68,11 @@ def list_approved_questions(
 def create_custom_question(
     project_id: int,
     payload: QuestionCreateRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClarificationQuestionResponse:
     """Add a custom clarification question to a project."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     try:
         question = add_custom_question(
             db=db,
@@ -75,6 +80,8 @@ def create_custom_question(
             question_text=payload.question_text,
             reason=payload.reason,
             related_requirement_id=payload.related_requirement_id,
+            field_type=payload.field_type,
+            options=payload.options,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -93,16 +100,19 @@ def edit_project_question(
     project_id: int,
     question_id: int,
     payload: QuestionUpdateRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClarificationQuestionResponse:
     """Edit the text of an existing clarification question."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     try:
         question = update_question_text(
             db=db,
             project_id=project_id,
             question_id=question_id,
             question_text=payload.question_text,
+            field_type=payload.field_type,
+            options=payload.options,
         )
     except LookupError as exc:
         raise HTTPException(
@@ -126,10 +136,11 @@ def change_question_status(
     project_id: int,
     question_id: int,
     payload: QuestionStatusUpdateRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClarificationQuestionResponse:
     """Approve, reject, or reset the status of a clarification question."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     try:
         question = update_question_status(
             db=db,
@@ -158,10 +169,11 @@ def change_question_status(
 def remove_project_question(
     project_id: int,
     question_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Delete a clarification question belonging to a project."""
-    _ensure_project_exists(db, project_id)
+    verify_project_ownership(db, project_id, current_user)
     try:
         delete_question(db=db, project_id=project_id, question_id=question_id)
     except LookupError as exc:

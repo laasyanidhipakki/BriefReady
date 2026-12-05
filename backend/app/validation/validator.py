@@ -9,7 +9,24 @@ _NEGATION_PATTERN = re.compile(
 )
 
 _AMBIGUITY_PATTERN = re.compile(
-    r"\b(?:maybe|possibly|probably|might|etc|tbd|some|various|nice|good|better|modern)\b",
+    r"\b(?:maybe|possibly|probably|might|etc|tbd|some|various|nice|good|better|modern|seamless|user-?friendly|intuitive|asap|stuff|things)\b",
+    re.IGNORECASE,
+)
+
+_NO_AUTH_CONFLICT_PATTERN = re.compile(
+    r"\b(?:without\s+(?:creating\s+an\s+account|login|logging\s+in|registering)|no\s+login|guest\s+checkout)\b",
+    re.IGNORECASE,
+)
+_REQ_AUTH_CONFLICT_PATTERN = re.compile(
+    r"\b(?:must\s+(?:register|log\s*in|sign\s*up)|restricted\s+to\s+registered|members\s+only)\b",
+    re.IGNORECASE,
+)
+_NO_PAYMENT_CONFLICT_PATTERN = re.compile(
+    r"\b(?:no\s+payments?|completely\s+free|free\s+community)\b",
+    re.IGNORECASE,
+)
+_REQ_PAYMENT_CONFLICT_PATTERN = re.compile(
+    r"\b(?:must\s+pay|pay\s+via\s+checkout|accept\s+(?:online\s+)?payments?)\b",
     re.IGNORECASE,
 )
 
@@ -146,6 +163,28 @@ def validate_requirements(
                 "explanation": explanation,
             }
         )
+
+    # Detect direct scope contradictions across requirements in the same brief
+    has_no_auth = any(_NO_AUTH_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+    has_req_auth = any(_REQ_AUTH_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+    has_no_pay = any(_NO_PAYMENT_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+    has_req_pay = any(_REQ_PAYMENT_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+
+    if has_no_auth and has_req_auth:
+        for item in validated:
+            if _NO_AUTH_CONFLICT_PATTERN.search(item["statement"]) or _REQ_AUTH_CONFLICT_PATTERN.search(item["statement"]):
+                item["status"] = "Needs Review"
+                item["explanation"] = (
+                    "Requirement conflicts with another access/authentication statement in the brief and requires client clarification."
+                )
+
+    if has_no_pay and has_req_pay:
+        for item in validated:
+            if _NO_PAYMENT_CONFLICT_PATTERN.search(item["statement"]) or _REQ_PAYMENT_CONFLICT_PATTERN.search(item["statement"]):
+                item["status"] = "Needs Review"
+                item["explanation"] = (
+                    "Requirement conflicts with another payment statement in the brief and requires client clarification."
+                )
 
     return {
         "original_text": safe_description,

@@ -35,6 +35,15 @@ def client_and_session(tmp_path: Path):
 
     app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as client:
+        signup = client.post(
+            "/api/v1/auth/signup",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+        client.headers.update({"Authorization": f"Bearer {signup.json()['access_token']}"})
         yield client, session_factory
 
     app.dependency_overrides.clear()
@@ -42,7 +51,7 @@ def client_and_session(tmp_path: Path):
 
 
 def _seed_project_with_form(db: Session, description: str, question_text: str) -> int:
-    project = create_project(db, description)
+    project = create_project(db, description, user_id=1)
     q = add_custom_question(db, project.id, question_text)
     update_question_status(db, project.id, q.id, "Approved")
     generate_clarification_form(db, project.id)

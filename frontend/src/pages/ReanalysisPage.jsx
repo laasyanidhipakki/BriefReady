@@ -50,7 +50,7 @@ export default function ReanalysisPage() {
       <PageTransition>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
-            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
+            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-teal)' }}>
               POST-CLARIFICATION REANALYSIS
             </span>
             <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
@@ -103,7 +103,7 @@ export default function ReanalysisPage() {
             {/* Newly Confirmed by Client */}
             <section>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.9rem' }}>
-                <CheckCircle2 size={18} color="var(--accent-primary)" />
+                <CheckCircle2 size={18} color="var(--accent-teal)" />
                 <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>
                   Newly Confirmed by Client ({reanalysis.newly_confirmed_requirements.length})
                 </h2>
@@ -115,9 +115,9 @@ export default function ReanalysisPage() {
               ) : (
                 <div className="grid-2">
                   {reanalysis.newly_confirmed_requirements.map((item) => (
-                    <div key={item.id} className="surface-panel" style={{ padding: '1.2rem', borderColor: 'var(--status-confirmed-border)' }}>
+                    <div key={item.id} className="surface-panel" style={{ padding: '1.2rem', borderColor: 'var(--accent-teal-border)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--status-confirmed)' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
                           {item.id} · {item.category}
                         </span>
                         <StatusBadge status={item.status} />
@@ -135,7 +135,7 @@ export default function ReanalysisPage() {
             {/* Resolved vs Remaining Missing Information */}
             <section className="grid-2">
               <div className="surface-panel" style={{ padding: '1.35rem' }}>
-                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--status-confirmed)', fontWeight: 600 }}>
+                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
                   Resolved Missing Information ({reanalysis.resolved_missing_information.length})
                 </h3>
                 {reanalysis.resolved_missing_information.length === 0 ? (
@@ -152,7 +152,7 @@ export default function ReanalysisPage() {
               </div>
 
               <div className="surface-panel" style={{ padding: '1.35rem' }}>
-                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--status-review)', fontWeight: 600 }}>
+                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--accent-coral-hover)', fontWeight: 600 }}>
                   Remaining Missing Information ({reanalysis.remaining_missing_information.length})
                 </h3>
                 {reanalysis.remaining_missing_information.length === 0 ? (
@@ -195,12 +195,12 @@ export default function ReanalysisPage() {
               className="surface-elevated"
               style={{
                 padding: '1.5rem',
-                borderColor: 'var(--ai-advisory-border)',
-                background: 'var(--ai-advisory-bg)',
+                borderColor: 'var(--accent-coral-border)',
+                background: 'var(--accent-coral-dim)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--ai-advisory)', fontWeight: 600 }}>
+                <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--accent-coral-hover)', fontWeight: 600 }}>
                   AI Recommendations (Advisory Only)
                 </h2>
                 <span className="badge badge-ai">Not Client-Confirmed</span>

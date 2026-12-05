@@ -31,6 +31,15 @@ def client_and_session(tmp_path: Path):
 
     app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as client:
+        signup = client.post(
+            "/api/v1/auth/signup",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+        client.headers.update({"Authorization": f"Bearer {signup.json()['access_token']}"})
         yield client, session_factory
 
     app.dependency_overrides.clear()
@@ -38,7 +47,7 @@ def client_and_session(tmp_path: Path):
 
 
 def _seed_project_with_mixed_questions(db: Session) -> dict[str, int]:
-    project = create_project(db, "Build an online booking platform for yoga classes.")
+    project = create_project(db, "Build an online booking platform for yoga classes.", user_id=1)
     q_approved_yn = add_custom_question(db, project.id, "Do you need user accounts?")
     q_approved_long = add_custom_question(
         db, project.id, "Please describe the booking workflow in more detail?"
@@ -132,7 +141,7 @@ def test_invalid_project_id_and_missing_form(client_and_session) -> None:
 def test_project_with_no_approved_questions_rejected(client_and_session) -> None:
     client, session_factory = client_and_session
     with session_factory() as db:
-        project = create_project(db, "Build a simple blog.")
+        project = create_project(db, "Build a simple blog.", user_id=1)
         project_id = project.id
         q_pending = add_custom_question(db, project_id, "Do you need comments?")
         q_rejected = add_custom_question(db, project_id, "Do you need ads?")

@@ -9,34 +9,78 @@ from app.forms.link_service import get_public_form_by_token
 from app.models.project import ClarificationForm, ClientResponse, FormQuestion
 
 
-def _normalize_answer(field_type: str, raw_answer: Any) -> str:
-    """Validate and normalize a client answer according to the question's field type."""
+def _normalize_answer(
+    field_type: str,
+    raw_answer: Any,
+    options: list[str] | None = None,
+    other_text: str | None = None,
+    additional_details: str | None = None,
+) -> str:
+    """Validate and normalize a client answer according to field type and options."""
+    details_suffix = (
+        f" (Details: {additional_details.strip()})"
+        if isinstance(additional_details, str) and additional_details.strip()
+        else ""
+    )
+
     if field_type == "Yes/No":
         if isinstance(raw_answer, bool):
-            return "Yes" if raw_answer else "No"
+            return ("Yes" if raw_answer else "No") + details_suffix
         if isinstance(raw_answer, str):
             cleaned = raw_answer.strip().lower()
             if cleaned in {"yes", "true"}:
-                return "Yes"
+                return "Yes" + details_suffix
             if cleaned in {"no", "false"}:
-                return "No"
+                return "No" + details_suffix
         raise ValueError("Answer for a Yes/No question must be 'Yes', 'No', or a boolean.")
+
+    if field_type == "Single choice":
+        if not isinstance(raw_answer, str) or not raw_answer.strip():
+            raise ValueError("Please select an option for this Single choice question.")
+        chosen = raw_answer.strip()
+        if options and chosen not in options:
+            raise ValueError(f"Selected option '{chosen}' is not a valid choice.")
+        if chosen.lower() == "other":
+            if not isinstance(other_text, str) or not other_text.strip():
+                raise ValueError("Please specify details when selecting 'Other'.")
+            return f"Other: {other_text.strip()}{details_suffix}"
+        return f"{chosen}{details_suffix}"
 
     if field_type == "Multiple choice":
         if isinstance(raw_answer, list):
-            items = [str(item).strip() for item in raw_answer if isinstance(item, str) and item.strip()]
-            if not items:
-                raise ValueError("Answer for a Multiple choice question must not be empty.")
-            return ", ".join(items)
-        if isinstance(raw_answer, str) and raw_answer.strip():
-            return raw_answer.strip()
-        raise ValueError("Answer for a Multiple choice question must be a non-empty list or string.")
+            items = [
+                str(item).strip()
+                for item in raw_answer
+                if isinstance(item, str) and item.strip()
+            ]
+        elif isinstance(raw_answer, str) and raw_answer.strip():
+            items = [part.strip() for part in raw_answer.split(",") if part.strip()]
+        else:
+            raise ValueError("Answer for a Multiple choice question must not be empty.")
+
+        if not items:
+            raise ValueError("Answer for a Multiple choice question must not be empty.")
+
+        if options:
+            invalid = [item for item in items if item not in options]
+            if invalid:
+                raise ValueError(f"Invalid choice(s) selected: {', '.join(invalid)}.")
+
+        if any(item.lower() == "other" for item in items):
+            if not isinstance(other_text, str) or not other_text.strip():
+                raise ValueError("Please specify details when selecting 'Other'.")
+            items = [
+                f"Other: {other_text.strip()}" if item.lower() == "other" else item
+                for item in items
+            ]
+
+        return f"{', '.join(items)}{details_suffix}"
 
     if isinstance(raw_answer, str):
         cleaned = raw_answer.strip()
         if not cleaned:
             raise ValueError("Answer must not be empty or whitespace-only.")
-        return cleaned
+        return f"{cleaned}{details_suffix}"
 
     raise ValueError(f"Invalid answer type for '{field_type}' question; expected text.")
 
@@ -80,7 +124,11 @@ def submit_public_form_responses(
 
         question = form_questions[qid]
         submitted_by_qid[qid] = _normalize_answer(
-            question.field_type, item.get("answer")
+            question.field_type,
+            item.get("answer"),
+            options=question.options,
+            other_text=item.get("other_text"),
+            additional_details=item.get("additional_details"),
         )
 
     missing_qids = [qid for qid in form_questions if qid not in submitted_by_qid]

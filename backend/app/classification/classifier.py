@@ -10,7 +10,7 @@ _NON_FUNCTIONAL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 _FUNCTIONAL_PATTERN = re.compile(
-    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|export|import|upload|download|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|pay|checkout|calculate|generate|track|submit|reset|share)\b",
+    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|export|import|upload|download|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|reschedule|reserve|pay|purchase|buy|sell|order|browse|checkout|calculate|generate|track|submit|reset|share|watch|grade|post|pick|choose|block|check|type)\b",
     re.IGNORECASE,
 )
 

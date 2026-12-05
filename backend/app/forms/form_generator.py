@@ -104,13 +104,20 @@ def generate_clarification_form(
         db.flush()
 
         for index, question in enumerate(approved_questions, start=1):
-            field_type = determine_field_type(question.question_text)
+            options = question.options
+            if question.field_type in ALLOWED_FIELD_TYPES and (
+                question.field_type not in {"Single choice", "Multiple choice"} or options
+            ):
+                field_type = question.field_type
+            else:
+                field_type = determine_field_type(question.question_text, options=options)
+
             form_question = FormQuestion(
                 form_id=form.id,
                 clarification_question_id=question.id,
                 question_text=question.question_text,
                 field_type=field_type,
-                options_json=json.dumps([]) if False else None,
+                options_json=question.options_json,
                 display_order=index,
             )
             db.add(form_question)

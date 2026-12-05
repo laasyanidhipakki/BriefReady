@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
 import { ErrorBanner } from '../components/common/ErrorBanner';
-import { PageTransition } from '../components/motion/MotionPrimitives';
+import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
+import { AuthBrandVisuals } from '../components/visuals/AmbientBackground';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignupPage() {
@@ -19,6 +20,7 @@ export default function SignupPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
 
     if (fullName.trim().length < 2) {
@@ -45,7 +47,7 @@ export default function SignupPage() {
         email: email.trim(),
         password,
       });
-      navigate('/workspace', { replace: true });
+      navigate('/projects', { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to create account.');
     } finally {
@@ -55,58 +57,114 @@ export default function SignupPage() {
 
   return (
     <PageTransition>
-      <div
-        style={{
-          minHeight: '100vh',
-          background: 'var(--bg-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          padding: '2rem 1rem',
-        }}
-      >
-        <div style={{ width: '100%', maxWidth: '440px', margin: '0 auto' }}>
-          <Link
-            to="/"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              marginBottom: '1.75rem',
-            }}
-          >
+      <div className="auth-split">
+        {/* Left Brand Canvas with Abstract SVG & Layered UI Fragments */}
+        <div
+          style={{
+            position: 'relative',
+            background: 'var(--accent-teal)',
+            color: '#FAF8F3',
+            padding: '2.5rem clamp(1.5rem, 5vw, 4rem)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            overflow: 'hidden',
+          }}
+        >
+          <AuthBrandVisuals />
+
+          <Link to="/" style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
             <span
               style={{
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-primary)',
+                background: 'var(--accent-coral)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#FFFFFF',
               }}
             >
-              <Sparkles size={14} />
+              <Sparkles size={15} />
             </span>
-            <span style={{ fontWeight: 700, fontSize: '1.15rem', letterSpacing: '-0.02em' }}>
+            <span className="font-display" style={{ fontSize: '1.25rem', color: '#FAF8F3' }}>
               BriefReady
             </span>
           </Link>
 
-          <div className="surface-elevated" style={{ padding: '2rem' }}>
-            <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.55rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
+          <div style={{ position: 'relative', zIndex: 1, maxWidth: '440px', margin: '2.5rem 0' }}>
+            <span className="font-mono" style={{ fontSize: '0.72rem', opacity: 0.78 }}>
+              GET STARTED
+            </span>
+            <h2 className="font-display" style={{ fontSize: 'clamp(1.9rem, 3.4vw, 2.55rem)', lineHeight: 1.12, margin: '0.65rem 0 1.5rem' }}>
+              Turn informal briefs into{' '}
+              <span style={{ color: '#F5C5B6' }}>actionable</span>{' '}
+              plans.
+            </h2>
+
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(255, 255, 255, 0.09)',
+                  border: '1px solid rgba(250, 248, 243, 0.18)',
+                }}
+              >
+                <div className="font-mono" style={{ fontSize: '0.68rem', color: '#F5C5B6', marginBottom: '0.25rem' }}>
+                  CLIENT CLARIFICATION
+                </div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>
+                  Shareable public links with plain-English choices
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(250, 248, 243, 0.14)',
+                  marginLeft: '1.25rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem' }}>
+                  <Check size={14} color="var(--accent-coral)" />
+                  <span>9-section developer execution blueprint</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="font-mono" style={{ position: 'relative', zIndex: 1, fontSize: '0.72rem', opacity: 0.65 }}>
+            BriefReady · AI Requirement Intelligence
+          </div>
+        </div>
+
+        {/* Right Form Canvas (Warm Cream) */}
+        <div
+          style={{
+            background: 'var(--bg-canvas)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2.5rem 1.5rem',
+          }}
+        >
+          <div style={{ width: '100%', maxWidth: '420px' }}>
+            <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.35rem' }}>
               Create your account
             </h1>
-            <p style={{ margin: '0 0 1.5rem', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              Start turning vague client descriptions into clear execution plans.
+            <p style={{ margin: '0 0 1.65rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+              Set up your freelancer workspace in under a minute.
             </p>
 
             <ErrorBanner message={error} />
 
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.05rem' }}>
               <div>
-                <label htmlFor="signup-name" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                <label htmlFor="signup-name" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                   Full name
                 </label>
                 <input
@@ -121,7 +179,7 @@ export default function SignupPage() {
               </div>
 
               <div>
-                <label htmlFor="signup-email" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                <label htmlFor="signup-email" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                   Email address
                 </label>
                 <input
@@ -136,7 +194,7 @@ export default function SignupPage() {
               </div>
 
               <div>
-                <label htmlFor="signup-password" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                <label htmlFor="signup-password" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                   Password
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -173,7 +231,7 @@ export default function SignupPage() {
               </div>
 
               <div>
-                <label htmlFor="signup-confirm" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                <label htmlFor="signup-confirm" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                   Confirm password
                 </label>
                 <input
@@ -187,16 +245,16 @@ export default function SignupPage() {
                 />
               </div>
 
-              <button type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%' }}>
+              <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%' }}>
                 {submitting ? <Loader2 size={16} /> : null}
                 {submitting ? 'Creating account...' : 'Create account'}
                 {!submitting && <ArrowRight size={15} />}
-              </button>
+              </MagneticButton>
             </form>
 
-            <p style={{ margin: '1.35rem 0 0', textAlign: 'center', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               Already have an account?{' '}
-              <Link to="/login" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
+              <Link to="/login" style={{ color: 'var(--accent-teal)', fontWeight: 600 }}>
                 Log in
               </Link>
             </p>

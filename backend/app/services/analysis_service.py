@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -26,6 +27,8 @@ from app.validation.validator import validate_requirements
 def run_initial_analysis(
     db: Session,
     description: str,
+    user_id: int | None = None,
+    project_name: str | None = None,
 ) -> ProjectAnalysisPipelineResponse:
     """Execute the full initial NLP analysis pipeline and persist results atomically."""
     if not isinstance(description, str) or not description.strip():
@@ -45,7 +48,16 @@ def run_initial_analysis(
 
     # 2. Persist project and all analysis outputs in a single atomic transaction
     try:
-        project = Project(original_description=description)
+        cleaned_name = (project_name or "").strip()
+        if not cleaned_name:
+            single_line = " ".join(description.strip().split())
+            cleaned_name = single_line[:60] + ("..." if len(single_line) > 60 else "")
+
+        project = Project(
+            name=cleaned_name,
+            original_description=description,
+            user_id=user_id,
+        )
         db.add(project)
         db.flush()
 
@@ -110,11 +122,15 @@ def run_initial_analysis(
             resolved_req_id = (
                 req_id_map.get(raw_rel) if isinstance(raw_rel, str) else None
             )
+            options = item.get("options")
+            options_json = json.dumps(options) if isinstance(options, list) and options else None
             q_record = ClarificationQuestion(
                 project_id=project.id,
                 related_requirement_id=resolved_req_id,
                 question_text=q_text,
                 reason=str(item.get("reason") or ""),
+                field_type=str(item.get("field_type") or "Short text"),
+                options_json=options_json,
                 status=_normalize_question_status(str(item.get("status") or "Pending")),
             )
             db.add(q_record)
@@ -135,6 +151,7 @@ def run_initial_analysis(
 
     return ProjectAnalysisPipelineResponse(
         project_id=project.id,
+        project_name=project.name,
         original_description=description,
         cleaned_description=preprocessed.get("cleaned_text", ""),
         extracted_requirements=list(extracted.get("requirements") or []),

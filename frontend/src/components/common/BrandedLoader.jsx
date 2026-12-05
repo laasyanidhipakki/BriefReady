@@ -16,18 +16,18 @@ export function BrandedLoader({ label = 'Loading BriefReady...' }) {
       }}
     >
       <motion.div
-        animate={{ opacity: [0.6, 1, 0.6], scale: [0.97, 1.03, 0.97] }}
+        animate={{ opacity: [0.65, 1, 0.65], scale: [0.97, 1.03, 0.97] }}
         transition={{ duration: 1.5, repeat: Infinity, ease: editorialEase }}
         style={{
-          width: 42,
-          height: 42,
+          width: 44,
+          height: 44,
           borderRadius: 'var(--radius-md)',
-          background: 'var(--accent-primary-dim)',
-          border: '1px solid var(--accent-primary-border)',
+          background: 'var(--accent-teal-dim)',
+          border: '1px solid var(--accent-teal-border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--accent-primary)',
+          color: 'var(--accent-teal)',
         }}
       >
         <Sparkles size={19} />

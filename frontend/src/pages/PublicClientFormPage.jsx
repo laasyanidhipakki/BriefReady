@@ -108,7 +108,7 @@ export default function PublicClientFormPage() {
                 width: 28,
                 height: 28,
                 borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-primary)',
+                background: 'var(--accent-teal)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -140,7 +140,7 @@ export default function PublicClientFormPage() {
               className="surface-elevated"
               style={{ padding: '2.5rem', textAlign: 'center' }}
             >
-              <CheckCircle2 size={42} color="var(--accent-primary)" style={{ marginBottom: '1rem' }} />
+              <CheckCircle2 size={42} color="var(--accent-teal)" style={{ marginBottom: '1rem' }} />
               <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.6rem' }}>
                 Thank you! Responses recorded.
               </h1>
@@ -168,7 +168,7 @@ export default function PublicClientFormPage() {
                     <motion.div
                       animate={{ width: `${progressPct}%` }}
                       transition={{ duration: 0.28, ease: editorialEase }}
-                      style={{ height: '100%', background: 'var(--accent-primary)' }}
+                      style={{ height: '100%', background: 'var(--accent-teal)' }}
                     />
                   </div>
                 </div>
@@ -192,7 +192,7 @@ export default function PublicClientFormPage() {
                       style={{ padding: '1.4rem' }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
-                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
                           QUESTION {q.display_order}
                         </span>
                         <span className="badge badge-neutral">{q.field_type}</span>
@@ -239,9 +239,9 @@ export default function PublicClientFormPage() {
                                   padding: '0.7rem 0.95rem',
                                   borderRadius: 'var(--radius-sm)',
                                   border: selected
-                                    ? '1px solid var(--accent-primary)'
+                                    ? '1px solid var(--accent-teal)'
                                     : '1px solid var(--border-medium)',
-                                  background: selected ? 'var(--accent-primary-dim)' : '#FFFFFF',
+                                  background: selected ? 'var(--accent-teal-dim)' : '#FFFFFF',
                                   color: 'var(--text-primary)',
                                   fontWeight: selected ? 600 : 400,
                                   cursor: 'pointer',

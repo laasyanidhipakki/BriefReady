@@ -36,6 +36,7 @@ _KNOWN_TECHNOLOGIES: tuple[str, ...] = (
     "Stripe",
     "PayPal",
     "Razorpay",
+    "UPI",
     "OAuth",
     "SSO",
     "JWT",
@@ -47,7 +48,18 @@ _KNOWN_TECHNOLOGIES: tuple[str, ...] = (
     "Docker",
     "Kubernetes",
     "HTTPS",
+    "WhatsApp",
     "Google Calendar",
+)
+
+_UI_DESIGN_PATTERN = re.compile(
+    r"\b(?:dark mode|light mode|minimalist|theme|color|palette|layout|mobile-?friendly|responsive|ui|ux|design|branding|logo|font)\b",
+    re.IGNORECASE,
+)
+
+_CONSTRAINT_PATTERN = re.compile(
+    r"\b(?:cannot|must not|without|only|deadline|launch|gdpr|hipaa|uptime|99(?:\.\d+)?%|budget|compliance)\b",
+    re.IGNORECASE,
 )
 
 
@@ -96,7 +108,7 @@ def generate_execution_report(
     project_name: str | None = None,
     regenerate: bool = False,
 ) -> ExecutionReportResponse:
-    """Generate and persist the 8-section final project execution report."""
+    """Generate and persist a concise, developer-focused project execution blueprint."""
     analysis_data = get_project_analysis_data(db, project_id)
     if analysis_data is None:
         raise LookupError(f"Project with ID {project_id} was not found.")
@@ -120,7 +132,6 @@ def generate_execution_report(
             "Set regenerate=true to update it."
         )
 
-    # Load latest reanalysis, or run it if client responses exist without reanalysis
     reanalysis = None
     try:
         reanalysis = get_latest_reanalysis(db, project_id)
@@ -132,12 +143,20 @@ def generate_execution_report(
         except LookupError:
             reanalysis = None
 
-    # Gather confirmed requirements & evidence
     functional_reqs: list[dict[str, Any]] = []
     non_functional_reqs: list[dict[str, Any]] = []
+    ui_design_reqs: list[dict[str, str]] = []
+    seen_ui: set[str] = set()
     evidence_sources: list[tuple[str, str]] = [
         (project.original_description, f"Original description: {project.original_description}")
     ]
+
+    def _maybe_add_ui(text: str, evidence: str) -> None:
+        if _UI_DESIGN_PATTERN.search(text):
+            norm = text.strip().lower()
+            if norm not in seen_ui:
+                seen_ui.add(norm)
+                ui_design_reqs.append({"requirement": text.strip(), "evidence": evidence})
 
     if reanalysis is not None:
         for req in reanalysis.updated_requirements:
@@ -152,6 +171,12 @@ def generate_execution_report(
                     non_functional_reqs.append(entry)
                 elif req.get("category") == "Functional":
                     functional_reqs.append(entry)
+                _maybe_add_ui(req["requirement_text"], req["supporting_evidence"])
+                if req.get("client_clarification"):
+                    _maybe_add_ui(
+                        req["client_clarification"],
+                        f"Client clarification: {req['client_clarification']}",
+                    )
 
         for conf in reanalysis.newly_confirmed_requirements:
             entry = {
@@ -164,6 +189,7 @@ def generate_execution_report(
                 non_functional_reqs.append(entry)
             else:
                 functional_reqs.append(entry)
+            _maybe_add_ui(conf["statement"], conf["supporting_evidence"])
 
         for ref in reanalysis.client_response_references:
             evidence_sources.append(
@@ -171,6 +197,10 @@ def generate_execution_report(
                     f"{ref['question_text']} {ref['answer']}",
                     f"Client response #{ref['response_id']}: {ref['answer']}",
                 )
+            )
+            _maybe_add_ui(
+                ref["answer"],
+                f"Client response #{ref['response_id']} to '{ref['question_text']}'",
             )
 
         remaining_missing = reanalysis.remaining_missing_information
@@ -197,6 +227,7 @@ def generate_execution_report(
                     non_functional_reqs.append(entry)
                 elif req.category == "Functional":
                     functional_reqs.append(entry)
+                _maybe_add_ui(req.requirement_text, req.supporting_evidence)
 
         remaining_missing = [
             {
@@ -224,7 +255,7 @@ def generate_execution_report(
                 "is_client_confirmed": False,
                 "category": m.category,
                 "recommendation": (
-                    f"Clarify '{m.category}' ({m.description}) with the client before development."
+                    f"Clarify '{m.category}' ({m.description}) before finalizing estimates."
                 ),
             }
             for m in initial_missing
@@ -232,144 +263,160 @@ def generate_execution_report(
 
     explicit_techs = _extract_explicit_technologies(evidence_sources)
 
-    # 1. Project Overview
-    objectives = [r["statement"] for r in functional_reqs[:5]] or [
-        project.original_description
-    ]
+    # 1. Project Overview (concise)
     project_overview = {
         "project_name": project_name.strip() if project_name and project_name.strip() else None,
-        "project_description": project.original_description,
-        "project_objectives": objectives,
+        "summary": project.original_description,
     }
 
-    # 2. Confirmed Requirements
-    confirmed_requirements = {
-        "functional_requirements": functional_reqs,
-        "non_functional_requirements": non_functional_reqs,
-        "technology_requirements": explicit_techs,
-    }
-
-    # 3. Deliverables
-    deliverables = [
+    # 2. Features to Implement
+    features_to_implement = [
         {
-            "deliverable": "Core Functional Implementation",
-            "description": f"Implement {len(functional_reqs)} confirmed functional requirement(s).",
-        },
-        {
-            "deliverable": "Quality, Security & Non-Functional Compliance",
-            "description": f"Satisfy {len(non_functional_reqs)} confirmed non-functional requirement(s).",
-        },
-        {
-            "deliverable": "Verification & Deployment Handoff",
-            "description": "Automated test suite, configuration documentation, and deployment readiness.",
-        },
+            "feature": r["statement"],
+            "source": "Client-confirmed" if r.get("is_client_confirmed") else "Initial brief",
+            "evidence": r["evidence"],
+        }
+        for r in functional_reqs
     ]
 
-    # 4. Development Plan
-    development_plan = [
-        {
-            "phase": "Phase 1: Project Setup & Architecture",
-            "tasks": [
-                {
-                    "task_id": "T-01",
-                    "title": "Initialize repository, environment configuration, and database schema",
-                    "dependencies": [],
-                    "order": 1,
-                },
-                {
-                    "task_id": "T-02",
-                    "title": "Confirm unresolved technical decisions before feature build",
-                    "dependencies": ["T-01"],
-                    "order": 2,
-                },
-            ],
-        },
-        {
-            "phase": "Phase 2: Core Feature Development",
-            "tasks": [
-                {
-                    "task_id": "T-03",
-                    "title": "Implement confirmed functional requirements and workflows",
-                    "dependencies": ["T-01", "T-02"],
-                    "order": 3,
-                }
-            ],
-        },
-        {
-            "phase": "Phase 3: Non-Functional Hardening & Testing",
-            "tasks": [
-                {
-                    "task_id": "T-04",
-                    "title": "Apply confirmed security, performance, and reliability controls",
-                    "dependencies": ["T-03"],
-                    "order": 4,
-                },
-                {
-                    "task_id": "T-05",
-                    "title": "Execute end-to-end tests and client acceptance review",
-                    "dependencies": ["T-04"],
-                    "order": 5,
-                },
-            ],
-        },
-    ]
-
-    # 5. Technical Specifications
+    # 5. Technical Requirements
     integration_and_data = [
         r
         for r in (functional_reqs + non_functional_reqs)
         if any(
             kw in r["statement"].lower()
-            for kw in ("database", "storage", "api", "sync", "payment", "stripe", "paypal", "email")
+            for kw in ("database", "storage", "api", "sync", "payment", "stripe", "paypal", "upi", "email")
         )
     ]
-    technical_specifications = {
-        "client_requested_technologies": explicit_techs,
-        "integrations_and_data_requirements": integration_and_data,
+    technical_requirements = {
+        "technologies": explicit_techs,
+        "non_functional_requirements": non_functional_reqs,
+        "integrations_and_data": integration_and_data,
         "unspecified_technical_details": [
-            {
-                "category": m["category"],
-                "description": m["description"],
-            }
+            {"category": m["category"], "description": m["description"]}
             for m in remaining_missing
         ],
     }
 
-    # 6. Remaining Unresolved Information
-    remaining_unresolved_information = {
-        "unanswered_or_unresolved_questions": unresolved_questions,
+    # 6. Deliverables
+    deliverables = [
+        {
+            "deliverable": "Implemented Core Features",
+            "scope": f"{len(functional_reqs)} confirmed functional requirement(s)",
+        },
+        {
+            "deliverable": "Quality & Security Controls",
+            "scope": f"{len(non_functional_reqs)} confirmed non-functional requirement(s)",
+        },
+        {
+            "deliverable": "Automated Test & Deployment Package",
+            "scope": "Verified endpoints, unit/integration tests, and environment config",
+        },
+    ]
+
+    # 7. Development Tasks (ordered with dependencies)
+    development_tasks: list[dict[str, Any]] = [
+        {
+            "task_id": "T-01",
+            "phase": "Setup",
+            "title": "Set up project structure, database schema, and environment configuration",
+            "dependencies": [],
+            "order": 1,
+        }
+    ]
+    order_counter = 2
+    for idx, feat in enumerate(functional_reqs, start=1):
+        development_tasks.append(
+            {
+                "task_id": f"T-{order_counter:02d}",
+                "phase": "Feature Build",
+                "title": f"Implement: {feat['statement']}",
+                "dependencies": ["T-01"],
+                "order": order_counter,
+            }
+        )
+        order_counter += 1
+
+    if non_functional_reqs:
+        development_tasks.append(
+            {
+                "task_id": f"T-{order_counter:02d}",
+                "phase": "Hardening",
+                "title": "Implement confirmed non-functional, security, and uptime requirements",
+                "dependencies": [t["task_id"] for t in development_tasks if t["phase"] == "Feature Build"] or ["T-01"],
+                "order": order_counter,
+            }
+        )
+        order_counter += 1
+
+    development_tasks.append(
+        {
+            "task_id": f"T-{order_counter:02d}",
+            "phase": "Verification",
+            "title": "Run end-to-end tests and review unresolved items with client",
+            "dependencies": [development_tasks[-1]["task_id"]],
+            "order": order_counter,
+        }
+    )
+
+    # 8. Dependencies and Constraints
+    dependencies_and_constraints: list[dict[str, str]] = []
+    for r in functional_reqs + non_functional_reqs:
+        if _CONSTRAINT_PATTERN.search(r["statement"]):
+            dependencies_and_constraints.append(
+                {
+                    "type": "Confirmed Constraint",
+                    "description": r["statement"],
+                    "evidence": r["evidence"],
+                }
+            )
+    for m in remaining_missing:
+        dependencies_and_constraints.append(
+            {
+                "type": "Pending Client Decision",
+                "description": f"{m['category']}: {m['description']}",
+                "evidence": "Unresolved missing information",
+            }
+        )
+
+    # 9. Unresolved Decisions
+    unresolved_decisions = {
+        "unanswered_questions": unresolved_questions,
         "missing_decisions": remaining_missing,
     }
 
-    # 8. Final Implementation Checklist
-    final_implementation_checklist = [
+    # Actionable Checklist
+    implementation_checklist = [
         {
-            "item": "Review all confirmed functional and non-functional requirements with client",
-            "completed": False,
-        },
-        {
-            "item": f"Resolve {len(unresolved_questions)} remaining clarification question(s) and {len(remaining_missing)} missing decision(s)",
+            "item": f"Resolve {len(unresolved_questions)} unanswered question(s) and {len(remaining_missing)} missing decision(s)",
             "completed": len(unresolved_questions) == 0 and len(remaining_missing) == 0,
         },
         {
-            "item": "Implement core features following the phased development plan",
+            "item": f"Build {len(functional_reqs)} confirmed functional requirement(s)",
             "completed": False,
         },
         {
-            "item": "Verify automated tests and deployment configuration",
+            "item": f"Verify {len(non_functional_reqs)} non-functional requirement(s)",
+            "completed": False,
+        },
+        {
+            "item": "Complete integration testing and handoff",
             "completed": False,
         },
     ]
 
     sections = ExecutionReportSections(
         project_overview=project_overview,
-        confirmed_requirements=confirmed_requirements,
+        features_to_implement=features_to_implement,
+        functional_requirements=functional_reqs,
+        ui_and_design_requirements=ui_design_reqs,
+        technical_requirements=technical_requirements,
         deliverables=deliverables,
-        development_plan=development_plan,
-        technical_specifications=technical_specifications,
-        remaining_unresolved_information=remaining_unresolved_information,
+        development_tasks=development_tasks,
+        dependencies_and_constraints=dependencies_and_constraints,
+        unresolved_decisions=unresolved_decisions,
         ai_recommendations=ai_recommendations,
-        final_implementation_checklist=final_implementation_checklist,
+        implementation_checklist=implementation_checklist,
     )
 
     serialized_json = sections.model_dump_json()

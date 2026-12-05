@@ -14,7 +14,7 @@ import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { PageTransition } from '../components/motion/MotionPrimitives';
+import { ExpandableSection, PageTransition } from '../components/motion/MotionPrimitives';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 function reportToMarkdown(reportData) {
@@ -373,14 +373,14 @@ export default function ExecutionReportPage() {
 
               <div
                 className="surface-panel"
-                style={{
-                  padding: '1.4rem',
-                  borderColor: 'var(--ai-advisory-border)',
-                  background: 'var(--ai-advisory-bg)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                  <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--ai-advisory)' }}>
+              style={{
+                padding: '1.4rem',
+                borderColor: 'var(--accent-coral-border)',
+                background: 'var(--accent-coral-dim)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-coral-hover)' }}>
                     OPTIONAL AI RECOMMENDATIONS
                   </span>
                   <button
@@ -393,14 +393,14 @@ export default function ExecutionReportPage() {
                     {showAi ? 'Hide' : 'Show'}
                   </button>
                 </div>
-                {showAi && (
+                <ExpandableSection isOpen={showAi}>
                   <div style={{ display: 'grid', gap: '0.45rem', marginTop: '0.75rem', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                     <StatusBadge status="AI Recommendation" />
                     {report.ai_recommendations.map((rec, i) => (
                       <div key={i}>• <strong>{rec.category}:</strong> {rec.recommendation}</div>
                     ))}
                   </div>
-                )}
+                </ExpandableSection>
               </div>
             </section>
 

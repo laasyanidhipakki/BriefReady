@@ -1,9 +1,11 @@
+import json
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.project import (
+    ClarificationForm,
     ClarificationQuestion,
     MissingInformation,
     Project,
@@ -56,16 +58,143 @@ def _get_project_question(
     return question
 
 
-def create_project(db: Session, original_description: str) -> Project:
+def create_project(
+    db: Session,
+    original_description: str,
+    user_id: int | None = None,
+    name: str | None = None,
+) -> Project:
     """Create and persist a new project record."""
     if not isinstance(original_description, str) or not original_description.strip():
         raise ValueError("Project original_description must not be empty.")
 
-    project = Project(original_description=original_description)
+    cleaned_name = (name or "").strip()
+    if not cleaned_name:
+        single_line = " ".join(original_description.strip().split())
+        cleaned_name = single_line[:60] + ("..." if len(single_line) > 60 else "")
+
+    project = Project(
+        name=cleaned_name,
+        original_description=original_description,
+        user_id=user_id,
+    )
     db.add(project)
     db.commit()
     db.refresh(project)
     return project
+
+
+def delete_project(db: Session, project_id: int) -> None:
+    """Delete a project and cascade to all related analysis, form, and report records."""
+    project = _require_project(db, project_id)
+    db.delete(project)
+    db.commit()
+
+
+def _compute_project_progress(project: Project) -> tuple[str, str, int, int]:
+    """Derive current workflow stage, resume route, progress %, and response count."""
+    responses_count = sum(len(f.responses) for f in project.clarification_forms)
+
+    if project.execution_report is not None:
+        return "Execution report generated", f"/projects/{project.id}/report", 100, responses_count
+
+    if project.reanalysis_results:
+        return "Reanalysis completed", f"/projects/{project.id}/reanalysis", 88, responses_count
+
+    if responses_count > 0:
+        return "Responses received", f"/projects/{project.id}/responses", 75, responses_count
+
+    has_active_link = any(f.is_link_active and f.public_token for f in project.clarification_forms)
+    if has_active_link:
+        return "Awaiting client response", f"/projects/{project.id}/form", 62, 0
+
+    if project.clarification_forms:
+        return "Client form generated", f"/projects/{project.id}/form", 50, 0
+
+    has_approved_question = any(
+        (q.status or "").strip().lower() == "approved" for q in project.clarification_questions
+    )
+    if has_approved_question:
+        return "Questions approved", f"/projects/{project.id}/form", 38, 0
+
+    has_rejected_question = any(
+        (q.status or "").strip().lower() == "rejected" for q in project.clarification_questions
+    )
+    all_reqs_reviewed = bool(project.requirements) and all(
+        (r.validation_status or "").strip().lower() in {"supported", "confirmed", "confirmed by client"}
+        for r in project.requirements
+    )
+    if has_rejected_question or all_reqs_reviewed:
+        return "Requirements reviewed", f"/projects/{project.id}/questions", 26, 0
+
+    if project.requirements or project.missing_information or project.clarification_questions:
+        return "Analysis completed", f"/projects/{project.id}/analysis", 15, 0
+
+    return "Draft", f"/projects/{project.id}/analysis", 5, 0
+
+
+def list_user_projects(
+    db: Session,
+    user_id: int,
+    search: str | None = None,
+    status: str | None = None,
+    sort_by: str = "updated_at",
+    order: str = "desc",
+) -> list[dict[str, Any]]:
+    """List projects belonging to a specific user with optional search, status filter, and sorting."""
+    stmt = (
+        select(Project)
+        .where(Project.user_id == user_id)
+        .options(
+            selectinload(Project.requirements),
+            selectinload(Project.missing_information),
+            selectinload(Project.clarification_questions),
+            selectinload(Project.clarification_forms).selectinload(ClarificationForm.responses),
+            selectinload(Project.reanalysis_results),
+            selectinload(Project.execution_report),
+        )
+    )
+    projects = list(db.scalars(stmt).all())
+
+    summaries: list[dict[str, Any]] = []
+    search_q = (search or "").strip().lower()
+    status_q = (status or "").strip().lower()
+
+    for proj in projects:
+        proj_status, next_route, progress_pct, responses_count = _compute_project_progress(proj)
+        if search_q:
+            haystack = f"{proj.name} {proj.original_description}".lower()
+            if search_q not in haystack:
+                continue
+        if status_q and status_q != "all" and proj_status.lower() != status_q:
+            continue
+
+        summaries.append(
+            {
+                "id": proj.id,
+                "name": proj.name,
+                "original_description": proj.original_description,
+                "status": proj_status,
+                "next_route": next_route,
+                "progress_percent": progress_pct,
+                "requirements_count": len(proj.requirements),
+                "questions_count": len(proj.clarification_questions),
+                "responses_count": responses_count,
+                "has_report": proj.execution_report is not None,
+                "created_at": proj.created_at,
+                "updated_at": proj.updated_at,
+            }
+        )
+
+    reverse = order.lower() != "asc"
+    if sort_by == "name":
+        summaries.sort(key=lambda x: x["name"].lower(), reverse=reverse)
+    elif sort_by == "created_at":
+        summaries.sort(key=lambda x: x["created_at"], reverse=reverse)
+    else:
+        summaries.sort(key=lambda x: x["updated_at"], reverse=reverse)
+
+    return summaries
 
 
 def get_project_by_id(db: Session, project_id: int) -> Project | None:
@@ -209,12 +338,16 @@ def save_clarification_questions(
 
         raw_status = str(item.get("status") or "Pending")
         normalized_status = _normalize_question_status(raw_status)
+        options = item.get("options")
+        options_json = json.dumps(options) if isinstance(options, list) and options else None
         existing_questions.add(question_text.lower())
         record = ClarificationQuestion(
             project_id=project_id,
             related_requirement_id=resolved_req_id,
             question_text=question_text,
             reason=str(item.get("reason") or ""),
+            field_type=str(item.get("field_type") or "Short text"),
+            options_json=options_json,
             status=normalized_status,
         )
         db.add(record)
@@ -280,6 +413,8 @@ def add_custom_question(
     question_text: str,
     reason: str = "Added by freelancer",
     related_requirement_id: int | None = None,
+    field_type: str = "Short text",
+    options: list[str] | None = None,
 ) -> ClarificationQuestion:
     """Add a custom clarification question to a project, preventing duplicates."""
     _require_project(db, project_id)
@@ -306,11 +441,16 @@ def add_custom_question(
                 f"Related requirement ID {related_requirement_id} does not belong to project {project_id}."
             )
 
+    clean_options = [opt.strip() for opt in (options or []) if isinstance(opt, str) and opt.strip()]
+    options_json = json.dumps(clean_options) if clean_options else None
+
     record = ClarificationQuestion(
         project_id=project_id,
         related_requirement_id=related_requirement_id,
         question_text=cleaned_text,
         reason=reason.strip() or "Added by freelancer",
+        field_type=field_type or "Short text",
+        options_json=options_json,
         status="Pending",
     )
     db.add(record)
@@ -324,8 +464,10 @@ def update_question_text(
     project_id: int,
     question_id: int,
     question_text: str,
+    field_type: str | None = None,
+    options: list[str] | None = None,
 ) -> ClarificationQuestion:
-    """Edit the text of an existing clarification question belonging to a project."""
+    """Edit the text (and optionally type/options) of an existing project question."""
     question = _get_project_question(db, project_id, question_id)
 
     cleaned_text = question_text.strip()
@@ -352,6 +494,11 @@ def update_question_text(
             raise ValueError("A duplicate clarification question already exists for this project.")
 
     question.question_text = cleaned_text
+    if field_type is not None:
+        question.field_type = field_type
+    if options is not None:
+        clean_options = [opt.strip() for opt in options if isinstance(opt, str) and opt.strip()]
+        question.options_json = json.dumps(clean_options) if clean_options else None
     db.commit()
     db.refresh(question)
     return question

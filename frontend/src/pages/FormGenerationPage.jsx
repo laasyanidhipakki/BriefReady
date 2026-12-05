@@ -212,7 +212,7 @@ export default function FormGenerationPage() {
                       padding: '0.8rem 1rem',
                       borderRadius: 'var(--radius-sm)',
                       background: 'var(--bg-canvas)',
-                      border: '1px solid var(--status-confirmed-border)',
+                      border: '1px solid var(--accent-teal-border)',
                       flexWrap: 'wrap',
                     }}
                   >

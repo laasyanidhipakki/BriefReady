@@ -9,6 +9,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ProjectsDashboardPage = lazy(() => import('./pages/ProjectsDashboardPage'));
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage'));
 const AnalysisDashboardPage = lazy(() => import('./pages/AnalysisDashboardPage'));
 const RequirementReviewPage = lazy(() => import('./pages/RequirementReviewPage'));
@@ -36,6 +37,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/projects"
+                  element={
+                    <ProtectedRoute>
+                      <ProjectsDashboardPage />
                     </ProtectedRoute>
                   }
                 />

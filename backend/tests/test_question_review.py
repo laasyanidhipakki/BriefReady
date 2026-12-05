@@ -35,14 +35,24 @@ def client_and_session(tmp_path: Path):
 
     app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as client:
+        signup = client.post(
+            "/api/v1/auth/signup",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+        client.headers.update({"Authorization": f"Bearer {signup.json()['access_token']}"})
+        client.test_user_id = signup.json()["user"]["id"]
         yield client, session_factory
 
     app.dependency_overrides.clear()
     test_engine.dispose()
 
 
-def _seed_project_with_questions(db: Session, description: str) -> int:
-    project = create_project(db, description)
+def _seed_project_with_questions(db: Session, description: str, user_id: int = 1) -> int:
+    project = create_project(db, description, user_id=user_id)
     extracted = extract_requirements(preprocess_description(description))
     classified = classify_requirements(extracted)
     validated = validate_requirements(description, classified)
@@ -91,7 +101,7 @@ def test_edit_question_text(client_and_session) -> None:
 def test_add_custom_question_and_prevent_duplicates(client_and_session) -> None:
     client, session_factory = client_and_session
     with session_factory() as db:
-        project_id = create_project(db, "Build a booking portal.").id
+        project_id = create_project(db, "Build a booking portal.", user_id=1).id
 
     payload = {
         "question_text": "Do you need calendar sync with Google Calendar?",
@@ -161,7 +171,7 @@ def test_validation_and_cross_project_isolation(client_and_session) -> None:
     client, session_factory = client_and_session
     with session_factory() as db:
         project_a_id = _seed_project_with_questions(db, "Make it modern and nice.")
-        project_b_id = create_project(db, "Build a simple portfolio.").id
+        project_b_id = create_project(db, "Build a simple portfolio.", user_id=1).id
 
     questions_a = client.get(f"/api/v1/projects/{project_a_id}/questions").json()
     q_a_id = questions_a[0]["id"]

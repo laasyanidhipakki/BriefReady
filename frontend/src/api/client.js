@@ -25,19 +25,51 @@ export class ApiError extends Error {
   }
 }
 
+const DEFAULT_TIMEOUT_MS = 12000;
+const LONG_TIMEOUT_MS = 60000;
+
 async function request(path, options = {}) {
   const url = `${API_BASE_URL}${path}`;
   const token = options.skipAuth ? null : getStoredToken();
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
-  const response = await fetch(url, { ...options, headers });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+      signal: options.signal || controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new ApiError(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s. Please check that the BriefReady backend at ${API_BASE_URL} is responsive and try again.`,
+        408,
+        'timeout'
+      );
+    }
+    throw new ApiError(
+      `Unable to reach the BriefReady API at ${API_BASE_URL}. Please ensure the FastAPI backend is running.`,
+      0,
+      err?.message || null
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
-    let errorMessage = `Request failed (${response.status})`;
+    let errorMessage =
+      response.status >= 500
+        ? `The BriefReady server encountered an error (${response.status}). Please try again.`
+        : `Request failed (${response.status})`;
     let detail = null;
     try {
       const payload = await response.json();
@@ -89,15 +121,31 @@ export const api = {
       body: JSON.stringify({ full_name }),
     }),
 
-  // Initial Analysis & Project Retrieval
-  analyzeProject: (description) =>
+  // Projects & Initial Analysis
+  listProjects: ({ search = '', status = '', sort_by = 'updated_at', order = 'desc' } = {}) => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('search', search.trim());
+    if (status && status !== 'All') params.set('status', status);
+    if (sort_by) params.set('sort_by', sort_by);
+    if (order) params.set('order', order);
+    const qs = params.toString();
+    return request(`/api/v1/projects${qs ? `?${qs}` : ''}`);
+  },
+
+  analyzeProject: (description, project_name = null) =>
     request('/api/v1/projects/analyze', {
       method: 'POST',
-      body: JSON.stringify({ description }),
+      timeoutMs: LONG_TIMEOUT_MS,
+      body: JSON.stringify({ description, project_name }),
     }),
 
   getProjectAnalysis: (projectId) =>
     request(`/api/v1/projects/${projectId}`),
+
+  deleteProject: (projectId) =>
+    request(`/api/v1/projects/${projectId}`, {
+      method: 'DELETE',
+    }),
 
   // Question Review & Approval
   getQuestions: (projectId) =>
@@ -171,6 +219,7 @@ export const api = {
   runReanalysis: (projectId) =>
     request(`/api/v1/projects/${projectId}/reanalyze`, {
       method: 'POST',
+      timeoutMs: LONG_TIMEOUT_MS,
     }),
 
   getLatestReanalysis: (projectId) =>
@@ -180,6 +229,7 @@ export const api = {
   generateReport: (projectId, { project_name = null, regenerate = false } = {}) =>
     request(`/api/v1/projects/${projectId}/report`, {
       method: 'POST',
+      timeoutMs: LONG_TIMEOUT_MS,
       body: JSON.stringify({ project_name, regenerate }),
     }),
 
