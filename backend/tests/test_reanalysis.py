@@ -156,7 +156,11 @@ def test_resolution_of_missing_information(client_and_session) -> None:
     project_id = analyze["project_id"]
 
     questions = client.get(f"/api/v1/projects/{project_id}/questions").json()
-    payment_q = next(q for q in questions if "payment" in q["question_text"].lower())
+    payment_q = next(
+        q
+        for q in questions
+        if "payment" in q["question_text"].lower() or "pay for" in q["question_text"].lower()
+    )
     client.patch(
         f"/api/v1/projects/{project_id}/questions/{payment_q['id']}/status",
         json={"status": "Approved"},

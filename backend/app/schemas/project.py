@@ -123,7 +123,7 @@ class QuestionCreateRequest(BaseModel):
     question_text: str = Field(..., min_length=1, max_length=2000)
     reason: str = Field(default="Added by freelancer", max_length=500)
     related_requirement_id: int | None = None
-    field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] = "Short text"
+    field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] | None = None
     options: list[str] | None = None
 
     @field_validator("question_text")

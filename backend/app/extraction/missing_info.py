@@ -3,7 +3,7 @@ from typing import Any
 
 _DOMAIN_PATTERNS: dict[str, re.Pattern[str]] = {
     "ecommerce": re.compile(
-        r"\b(?:e-?commerce|online store|web store|shop|marketplace|cart|checkout|sell\s+\w+|orders?|catalog|products?)\b",
+        r"\b(?:e-?commerce|online store|web store|shop|marketplace|cart|checkout|sell\s+\w+|catalog)\b",
         re.IGNORECASE,
     ),
     "portfolio": re.compile(
@@ -11,7 +11,7 @@ _DOMAIN_PATTERNS: dict[str, re.Pattern[str]] = {
         re.IGNORECASE,
     ),
     "webapp": re.compile(
-        r"\b(?:web\s*app|application|platform|portal|dashboard|saas|booking|system|api|backend)\b",
+        r"\b(?:web\s*app|application|platform|portal|dashboard|saas|booking|system|api|backend|hub|tracker|software|appointments?)\b",
         re.IGNORECASE,
     ),
 }
@@ -31,7 +31,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce"},
         "relevance_pattern": re.compile(
-            r"\b(?:e-?commerce|store|shop|sell|checkout|cart|subscription|billing|payment|paid|marketplace)\b",
+            r"\b(?:e-?commerce|store|shop|sell|buy|purchase|checkout|cart|subscription|billing|payment|paid|pay\s+online|prices?|pricing|marketplace)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -54,7 +54,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce", "webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:users?|accounts?|profiles?|customers?|members?|admins?|dashboard|portal|login|sign\s*up)\b",
+            r"\b(?:users?|accounts?|profiles?|customers?|members?|admins?|dashboard|portal|login|sign\s*up|students?|teachers?|learners?|mentors?|clients?|tenants?|managers?|staff|stylists?|authors?|readers?|freelancers?)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -101,7 +101,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce", "webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:data|records?|profiles?|orders?|products?|history|upload|files?|images?|accounts?|users?|database|store)\b",
+            r"\b(?:data|records?|profiles?|orders?|products?|history|upload|files?|images?|photos?|videos?|assignments?|submissions?|invoices?|reports?|documents?|attachments?|stock|accounts?|users?|database|store)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -125,7 +125,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce"},
         "relevance_pattern": re.compile(
-            r"\b(?:orders?|booking|alert|notify|notification|reminder|confirmation|updates?|messages?)\b",
+            r"\b(?:orders?|book|booking|reserve|time\s*slots?|sessions?|appointments?|schedule|announcements?|events?|alert|notify|notification|reminder|reminders?|confirmation|confirmations?|updates?|messages?|repair|requests?)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -204,7 +204,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce", "portfolio", "webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:website|site|app|application|platform|portal|store|api|deploy|host)\b",
+            r"\b(?:website|site|app|application|platform|portal|store|api|deploy|host|designs?|showcase|service|studio|shop|salon|screen|tool|software|sheet)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -227,7 +227,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"ecommerce", "portfolio", "webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:website|site|app|application|platform|portal|store|content|blog|portfolio)\b",
+            r"\b(?:website|site|app|application|platform|portal|store|content|blog|portfolio|designs?|photos?|showcase)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(

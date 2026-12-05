@@ -3,16 +3,45 @@ const API_BASE_URL = (
 ).replace(/\/+$/, '');
 
 export const AUTH_TOKEN_KEY = 'briefready_auth_token';
+export const AUTH_EXPIRES_AT_KEY = 'briefready_auth_expires_at';
 
-export function getStoredToken() {
-  return localStorage.getItem(AUTH_TOKEN_KEY);
+function _readValidToken(storage) {
+  const token = storage.getItem(AUTH_TOKEN_KEY);
+  if (!token || token === 'null' || token === 'undefined') return null;
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+
+  const expiresAt = storage.getItem(AUTH_EXPIRES_AT_KEY);
+  if (expiresAt) {
+    const parsed = Date.parse(expiresAt);
+    if (!Number.isNaN(parsed) && Date.now() >= parsed) {
+      storage.removeItem(AUTH_TOKEN_KEY);
+      storage.removeItem(AUTH_EXPIRES_AT_KEY);
+      return null;
+    }
+  }
+  return trimmed;
 }
 
-export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem(AUTH_TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(AUTH_TOKEN_KEY);
+export function getStoredToken() {
+  return _readValidToken(sessionStorage) || _readValidToken(localStorage);
+}
+
+export function clearStoredAuth() {
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_EXPIRES_AT_KEY);
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_EXPIRES_AT_KEY);
+}
+
+export function setStoredToken(token, { rememberMe = false, expiresAt = null } = {}) {
+  clearStoredAuth();
+  if (!token) return;
+
+  const targetStorage = rememberMe ? localStorage : sessionStorage;
+  targetStorage.setItem(AUTH_TOKEN_KEY, token);
+  if (expiresAt) {
+    targetStorage.setItem(AUTH_EXPIRES_AT_KEY, String(expiresAt));
   }
 }
 

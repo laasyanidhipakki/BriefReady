@@ -188,7 +188,7 @@ def test_invalid_project_missing_analysis_and_db_error(
     assert client.get("/api/v1/projects/99999/report").status_code == 404
 
     with session_factory() as db:
-        empty_project = create_project(db, "Raw unanalyzed project.")
+        empty_project = create_project(db, "Raw unanalyzed project.", user_id=1)
         empty_id = empty_project.id
 
     missing_analysis = client.post(f"/api/v1/projects/{empty_id}/report")

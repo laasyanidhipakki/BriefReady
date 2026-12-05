@@ -15,10 +15,21 @@ def _ensure_question_mark(text: str) -> str:
     return cleaned
 
 
+_TECH_JARGON_IN_STMT = re.compile(
+    r"\b(?:api|database|rbac|oauth|jwt|sqlite|postgresql|mysql|mongodb|backend|ssl|tls|ci/cd)\b",
+    re.IGNORECASE,
+)
+
+
 def _build_requirement_question(statement: str, reason: str) -> str:
     """Create a simple, non-technical clarification question for an unclear requirement."""
     clean_stmt = statement.strip().rstrip(".!?")
     lower_reason = reason.lower()
+
+    if _TECH_JARGON_IN_STMT.search(clean_stmt):
+        return _ensure_question_mark(
+            "Regarding your hosting or technical preferences, could you confirm how you would like this set up"
+        )
 
     if "splitting" in lower_reason or "both functional" in lower_reason:
         question = (

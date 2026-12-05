@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { BrandedLoader } from './components/common/BrandedLoader';
-import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { ProtectedRoute, PublicOnlyRoute } from './components/common/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -21,17 +21,38 @@ const ReanalysisPage = lazy(() => import('./pages/ReanalysisPage'));
 const ExecutionReportPage = lazy(() => import('./pages/ExecutionReportPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
-export default function App() {
+function AppRoutes() {
+  const location = useLocation();
+
   return (
-    <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <BrowserRouter>
-          <Suspense fallback={<BrandedLoader />}>
-            <AnimatePresence mode="wait">
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignupPage />} />
+    <Suspense fallback={<BrandedLoader />}>
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route
+            path="/"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route path="/home" element={<LandingPage />} />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <PublicOnlyRoute>
+                <SignupPage />
+              </PublicOnlyRoute>
+            }
+          />
                 <Route
                   path="/profile"
                   element={
@@ -115,9 +136,18 @@ export default function App() {
                 {/* Public Client Clarification Form — No authentication required */}
                 <Route path="/client/form/:token" element={<PublicClientFormPage />} />
                 <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </AnimatePresence>
-          </Suspense>
+        </Routes>
+      </AnimatePresence>
+    </Suspense>
+  );
+}
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
         </BrowserRouter>
       </AuthProvider>
     </MotionConfig>

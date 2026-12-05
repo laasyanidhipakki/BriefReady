@@ -413,7 +413,7 @@ def add_custom_question(
     question_text: str,
     reason: str = "Added by freelancer",
     related_requirement_id: int | None = None,
-    field_type: str = "Short text",
+    field_type: str | None = None,
     options: list[str] | None = None,
 ) -> ClarificationQuestion:
     """Add a custom clarification question to a project, preventing duplicates."""
@@ -444,12 +444,18 @@ def add_custom_question(
     clean_options = [opt.strip() for opt in (options or []) if isinstance(opt, str) and opt.strip()]
     options_json = json.dumps(clean_options) if clean_options else None
 
+    resolved_field_type = field_type
+    if not resolved_field_type:
+        from app.forms.form_generator import determine_field_type
+
+        resolved_field_type = determine_field_type(cleaned_text, options=clean_options or None)
+
     record = ClarificationQuestion(
         project_id=project_id,
         related_requirement_id=related_requirement_id,
         question_text=cleaned_text,
         reason=reason.strip() or "Added by freelancer",
-        field_type=field_type or "Short text",
+        field_type=resolved_field_type,
         options_json=options_json,
         status="Pending",
     )

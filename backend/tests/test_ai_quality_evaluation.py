@@ -159,9 +159,20 @@ def test_phase5_and_6_end_to_end_reanalysis_and_report_integrity(eval_client: Te
 
             answers = []
             for idx, fq in enumerate(form["questions"]):
+                qid = fq.get("question_id") or fq["id"]
+                ftype = fq.get("field_type", "Short text")
+                opts = fq.get("options") or []
+
                 # Leave the last question as 'Not sure yet' on CASE-02 to verify unresolved handling
                 if case["id"] == "CASE-02" and idx == len(form["questions"]) - 1:
-                    answers.append({"question_id": fq["id"], "answer": "Not sure yet"})
+                    if ftype == "Multiple choice" and opts:
+                        ans = "Not sure yet" if "Not sure yet" in opts else opts[0]
+                        answers.append({"question_id": qid, "answer": [ans]})
+                    elif ftype == "Single choice" and opts:
+                        ans = "Not sure yet" if "Not sure yet" in opts else opts[0]
+                        answers.append({"question_id": qid, "answer": ans})
+                    else:
+                        answers.append({"question_id": qid, "answer": "Not sure yet"})
                     continue
 
                 matched_answer = "Confirmed during discovery"
@@ -173,7 +184,25 @@ def test_phase5_and_6_end_to_end_reanalysis_and_report_integrity(eval_client: Te
                     ):
                         matched_answer = ans_val
                         break
-                answers.append({"question_id": fq["id"], "answer": matched_answer})
+
+                if ftype == "Yes/No":
+                    answers.append({"question_id": qid, "answer": "Yes", "additional_details": matched_answer})
+                elif ftype == "Multiple choice" and opts:
+                    if matched_answer in opts:
+                        answers.append({"question_id": qid, "answer": [matched_answer]})
+                    elif "Other" in opts:
+                        answers.append({"question_id": qid, "answer": ["Other"], "other_text": matched_answer})
+                    else:
+                        answers.append({"question_id": qid, "answer": [opts[0]], "additional_details": matched_answer})
+                elif ftype == "Single choice" and opts:
+                    if matched_answer in opts:
+                        answers.append({"question_id": qid, "answer": matched_answer})
+                    elif "Other" in opts:
+                        answers.append({"question_id": qid, "answer": "Other", "other_text": matched_answer})
+                    else:
+                        answers.append({"question_id": qid, "answer": opts[0], "additional_details": matched_answer})
+                else:
+                    answers.append({"question_id": qid, "answer": matched_answer})
 
             sub = eval_client.post(
                 f"/api/v1/public/forms/{token}/submit",
@@ -228,3 +257,19 @@ def test_phase5_and_6_end_to_end_reanalysis_and_report_integrity(eval_client: Te
 
         for rec in report["ai_recommendations"]:
             assert rec["is_client_confirmed"] is False
+
+
+def test_payment_detection_avoids_work_order_false_positives() -> None:
+    """Non-commerce mentions of 'orders' must not trigger Payment requirements."""
+    non_commerce = detect_missing_information(
+        "Technicians track repair work orders and update maintenance logs."
+    )
+    cats = {m["category"] for m in non_commerce["missing_information"]}
+    assert "Payment requirements" not in cats
+
+    commerce = detect_missing_information(
+        "Authors set prices and readers pay online for digital books."
+    )
+    commerce_cats = {m["category"] for m in commerce["missing_information"]}
+    assert "Payment requirements" in commerce_cats
+

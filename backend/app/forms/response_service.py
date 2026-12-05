@@ -64,6 +64,13 @@ def _normalize_answer(
         if options:
             invalid = [item for item in items if item not in options]
             if invalid:
+                if (
+                    isinstance(raw_answer, str)
+                    and len(items) == 1
+                    and len(items[0].split()) >= 3
+                    and any(opt.lower() == "other" for opt in options)
+                ):
+                    return f"Other: {items[0]}{details_suffix}"
                 raise ValueError(f"Invalid choice(s) selected: {', '.join(invalid)}.")
 
         if any(item.lower() == "other" for item in items):
