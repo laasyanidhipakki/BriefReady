@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
@@ -45,6 +45,13 @@ export default function AnalysisDashboardPage() {
   const reviewCount = requirements.filter(
     (r) => r.validation_status !== 'Supported'
   ).length;
+  const approvedQuestionsCount = questions.filter(
+    (q) => String(q.status || '').toLowerCase() === 'approved'
+  ).length;
+  const readinessPct =
+    requirements.length > 0
+      ? Math.round((supportedCount / requirements.length) * 100)
+      : 0;
 
   return (
     <WorkspaceLayout>
@@ -58,7 +65,7 @@ export default function AnalysisDashboardPage() {
           </div>
         ) : data ? (
           <>
-            {/* Integrated Project Heading */}
+            {/* Top Project Heading & Description */}
             <div
               style={{
                 display: 'flex',
@@ -66,31 +73,26 @@ export default function AnalysisDashboardPage() {
                 alignItems: 'flex-end',
                 flexWrap: 'wrap',
                 gap: '1rem',
-                marginBottom: '1.5rem',
+                marginBottom: '1.4rem',
               }}
             >
-              <div style={{ minWidth: '220px', flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
-                  <span className="font-mono" style={{ fontSize: '0.73rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
-                    ANALYSIS OVERVIEW
+              <div style={{ minWidth: '240px', flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                  <span style={{ fontSize: 'var(--text-meta)', color: 'var(--accent-teal)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                    Analysis Overview
                   </span>
                   {data.project.updated_at && (
-                    <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: 'var(--text-meta)', color: 'var(--text-muted)' }}>
                       · Updated {new Date(data.project.updated_at).toLocaleDateString()}
                     </span>
                   )}
                 </div>
-                <h1
-                  className="font-display"
-                  style={{
-                    fontSize: 'clamp(1.7rem, 2.9vw, 2.25rem)',
-                    lineHeight: 1.14,
-                    margin: 0,
-                    color: 'var(--text-primary)',
-                  }}
-                >
+                <h1 style={{ margin: '0 0 0.4rem' }}>
                   {data.project.name || 'Initial Project Breakdown'}
                 </h1>
+                <p style={{ margin: 0, fontSize: 'var(--text-body)', color: 'var(--text-secondary)' }}>
+                  Review extracted scope, verify readiness, and approve clarification questions for your client.
+                </p>
               </div>
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -98,137 +100,209 @@ export default function AnalysisDashboardPage() {
                   Inspect Requirements
                 </Link>
                 <Link to={`/projects/${projectId}/questions`} className="btn-primary">
-                  Review Questions
+                  Review Clarification Questions
                   <ArrowRight size={15} />
                 </Link>
               </div>
             </div>
 
-            {/* Clean Inline Statistics Strip */}
+            {/* Three Compact Statistics */}
             <div
               className="grid-3"
               style={{
-                padding: '1.2rem 0',
+                padding: '1.15rem 0',
                 borderTop: '1px solid var(--border-subtle)',
                 borderBottom: '1px solid var(--border-subtle)',
                 marginBottom: '2rem',
               }}
             >
               <div>
-                <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
-                  SUPPORTED REQUIREMENTS
+                <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Supported Requirements
                 </div>
-                <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--accent-teal)', marginTop: '0.25rem' }}>
+                <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--accent-teal)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={supportedCount} />
-                  <span style={{ fontSize: '1.05rem', color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
+                  <span style={{ fontSize: '1.15rem', color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
                     / {requirements.length}
                   </span>
                 </div>
               </div>
 
               <div>
-                <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
-                  MISSING DECISIONS
+                <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Missing Decisions
                 </div>
-                <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--accent-coral)', marginTop: '0.25rem' }}>
+                <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--accent-coral)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={missingInfo.length} />
                 </div>
               </div>
 
               <div>
-                <div className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
-                  CLARIFICATION QUESTIONS
+                <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Clarification Questions
                 </div>
-                <div className="font-display" style={{ fontSize: '2.15rem', lineHeight: 1.1, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={questions.length} />
                 </div>
               </div>
             </div>
 
-            {/* Asymmetric Two-Column Workspace Flow */}
-            <div className="grid-asym">
-              {/* Primary Column: Missing Project Information */}
+            {/* Two-Column Section: Original Client Brief (Left) & Project Readiness (Right) */}
+            <div className="grid-2" style={{ gap: '2rem', alignItems: 'start', marginBottom: '2.5rem' }}>
               <section style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem' }}>
-                  <h2 className="font-display" style={{ fontSize: '1.22rem', margin: 0 }}>
-                    Missing Project Information ({missingInfo.length})
-                  </h2>
-                </div>
-                {missingInfo.length === 0 ? (
-                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                    No major missing project aspects were flagged.
-                  </p>
-                ) : (
-                  <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                    {missingInfo.map((item) => {
-                      const isOpen = Boolean(expandedGaps[item.id]);
-                      return (
-                        <div key={item.id} className="hairline-row">
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                                {item.category}
-                              </div>
-                              <div style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginTop: '0.15rem' }}>
-                                {item.description}
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-                              <StatusBadge status="Pending" />
-                              <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={() =>
-                                  setExpandedGaps((prev) => ({ ...prev, [item.id]: !isOpen }))
-                                }
-                                style={{ padding: '0.26rem 0.58rem', fontSize: '0.74rem' }}
-                              >
-                                {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                                Details
-                              </button>
-                            </div>
-                          </div>
-
-                          <ExpandableSection isOpen={isOpen}>
-                            <div
-                              style={{
-                                marginTop: '0.75rem',
-                                padding: '0.8rem 0.95rem',
-                                borderRadius: 'var(--radius-sm)',
-                                background: '#FFFFFF',
-                                border: '1px solid var(--border-subtle)',
-                                fontSize: '0.85rem',
-                                color: 'var(--text-secondary)',
-                              }}
-                            >
-                              <div><strong>Why it matters:</strong> {item.reason}</div>
-                              <div style={{ marginTop: '0.35rem' }}>
-                                <strong>Client question:</strong> “{item.suggested_question}”
-                              </div>
-                            </div>
-                          </ExpandableSection>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-
-              {/* Context Column: Original Client Brief */}
-              <aside className="surface-panel" style={{ padding: '1.25rem 1.35rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.45rem' }}>
-                  <span className="font-mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                    ORIGINAL CLIENT BRIEF
-                  </span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <h2 style={{ margin: 0 }}>Original Client Brief</h2>
                   {reviewCount > 0 && (
                     <span className="badge badge-coral">{reviewCount} Needs Review</span>
                   )}
                 </div>
-                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.65, color: 'var(--text-primary)' }}>
-                  {data.project.original_description}
-                </p>
-              </aside>
+                <div
+                  style={{
+                    padding: '1.35rem 1.5rem',
+                    borderRadius: 'var(--radius-md)',
+                    background: '#FFFFFF',
+                    border: '1px solid var(--border-subtle)',
+                  }}
+                >
+                  <p style={{ margin: 0, fontSize: 'var(--text-body)', lineHeight: 1.7, color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
+                    {data.project.original_description}
+                  </p>
+                </div>
+              </section>
+
+              <section style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem' }}>
+                  <h2 style={{ margin: 0 }}>Project Readiness</h2>
+                  <span className="font-mono" style={{ fontSize: 'var(--text-meta)', color: 'var(--accent-teal)', fontWeight: 700 }}>
+                    {readinessPct}% grounded
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    padding: '1.25rem 1.35rem',
+                    borderRadius: 'var(--radius-md)',
+                    background: '#FFFFFF',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'grid',
+                    gap: '1rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ height: '6px', borderRadius: '999px', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          width: `${readinessPct}%`,
+                          height: '100%',
+                          background: readinessPct >= 80 ? 'var(--accent-teal)' : 'var(--accent-coral)',
+                          transition: 'width 0.4s var(--ease-editorial)',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: '0.65rem', fontSize: '1rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                      <CheckCircle2 size={17} color="var(--accent-teal)" />
+                      <span>
+                        <strong style={{ color: 'var(--text-primary)' }}>{supportedCount}</strong> requirement(s) directly supported by client text
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                      <AlertCircle size={17} color="var(--accent-coral)" />
+                      <span>
+                        <strong style={{ color: 'var(--text-primary)' }}>{reviewCount}</strong> item(s) flagged for review ·{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>{missingInfo.length}</strong> missing decision(s)
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 'var(--text-meta)', color: 'var(--text-muted)' }}>
+                      {approvedQuestionsCount} of {questions.length} clarification question(s) approved for the client form.
+                    </div>
+                  </div>
+
+                  <div style={{ paddingTop: '0.65rem', borderTop: '1px solid var(--border-subtle)', display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                    <Link to={`/projects/${projectId}/questions`} className="btn-teal">
+                      Review Questions
+                      <ArrowRight size={15} />
+                    </Link>
+                    <Link to={`/projects/${projectId}/report`} className="btn-secondary">
+                      View Execution Report
+                    </Link>
+                  </div>
+                </div>
+              </section>
             </div>
+
+            {/* Full-Width Missing Project Information Section */}
+            <section>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <h2 style={{ margin: 0 }}>
+                  Missing Project Information ({missingInfo.length})
+                </h2>
+                <Link to={`/projects/${projectId}/questions`} style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--accent-teal)' }}>
+                  Review generated questions →
+                </Link>
+              </div>
+
+              {missingInfo.length === 0 ? (
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                  No major missing project aspects were flagged.
+                </p>
+              ) : (
+                <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                  {missingInfo.map((item) => {
+                    const isOpen = Boolean(expandedGaps[item.id]);
+                    return (
+                      <div key={item.id} className="hairline-row">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 700, fontSize: '1.0625rem', color: 'var(--text-primary)' }}>
+                              {item.category}
+                            </div>
+                            <div style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginTop: '0.2rem' }}>
+                              {item.description}
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                            <StatusBadge status="Pending" />
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() =>
+                                setExpandedGaps((prev) => ({ ...prev, [item.id]: !isOpen }))
+                              }
+                              style={{ padding: '0.35rem 0.75rem', fontSize: 'var(--text-meta)' }}
+                            >
+                              {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                              Details
+                            </button>
+                          </div>
+                        </div>
+
+                        <ExpandableSection isOpen={isOpen}>
+                          <div
+                            style={{
+                              marginTop: '0.75rem',
+                              padding: '0.85rem 1rem',
+                              borderRadius: 'var(--radius-sm)',
+                              background: '#FFFFFF',
+                              border: '1px solid var(--border-subtle)',
+                              fontSize: '1rem',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            <div><strong>Why it matters:</strong> {item.reason}</div>
+                            <div style={{ marginTop: '0.35rem' }}>
+                              <strong>Client question:</strong> “{item.suggested_question}”
+                            </div>
+                          </div>
+                        </ExpandableSection>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </>
         ) : null}
       </PageTransition>

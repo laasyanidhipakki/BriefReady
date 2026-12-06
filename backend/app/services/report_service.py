@@ -63,6 +63,62 @@ _CONSTRAINT_PATTERN = re.compile(
 )
 
 
+def _to_actionable_requirement(statement: str) -> tuple[str, bool]:
+    """Convert raw Q->A client confirmation strings into actionable developer specs.
+
+    Returns (actionable_text, is_excluded). Client questions never pass through verbatim.
+    """
+    cleaned = statement.strip()
+    if cleaned.lower().startswith("client confirmed not required:"):
+        topic = cleaned.split(":", 1)[1].strip().rstrip("?")
+        topic = re.sub(
+            r"^(?:do you need|will the platform handle|are there any)\s+",
+            "",
+            topic,
+            flags=re.IGNORECASE,
+        )
+        return f"Out of scope (client confirmed not required): {topic}", True
+
+    if cleaned.lower().startswith("client confirmed required:"):
+        topic = cleaned.split(":", 1)[1].strip().rstrip("?")
+        topic = re.sub(
+            r"^(?:do you need|will the platform handle|are there any)\s+",
+            "",
+            topic,
+            flags=re.IGNORECASE,
+        )
+        return f"Support {topic}", False
+
+    if " -> " in cleaned:
+        question_part, answer_part = cleaned.split(" -> ", 1)
+        q_lower = question_part.lower()
+        answer_clean = re.sub(r"^other:\s*", "", answer_part.strip(), flags=re.IGNORECASE).strip()
+
+        if any(k in q_lower for k in ("pay", "payment")):
+            return f"Support customer payments via {answer_clean}", False
+        if any(k in q_lower for k in ("access the website", "sign in", "login", "account")):
+            return f"Configure user access model: {answer_clean}", False
+        if any(k in q_lower for k in ("access levels", "team members", "admins", "roles")):
+            return f"Implement role and permission levels: {answer_clean}", False
+        if any(k in q_lower for k in ("save or upload", "files", "storage")):
+            return f"Support saving and storing: {answer_clean}", False
+        if any(k in q_lower for k in ("receive updates", "notified", "notifications")):
+            return f"Send customer notifications via {answer_clean}", False
+        if any(k in q_lower for k in ("connected to", "tools or services", "integrat")):
+            return f"Integrate external service(s): {answer_clean}", False
+        if any(k in q_lower for k in ("domain", "hosting")):
+            return f"Deployment and hosting configuration: {answer_clean}", False
+        if any(k in q_lower for k in ("update the content", "after launch")):
+            return f"Post-launch content workflow: {answer_clean}", False
+        return f"Implement client-confirmed requirement: {answer_clean}", False
+
+    if "?" in cleaned:
+        stripped = re.sub(r"\?$", "", cleaned).strip()
+        return f"Clarified scope item: {stripped}", False
+
+    return cleaned, False
+
+
 def _extract_explicit_technologies(
     evidence_sources: list[tuple[str, str]],
 ) -> list[dict[str, str]]:
@@ -179,17 +235,19 @@ def generate_execution_report(
                     )
 
         for conf in reanalysis.newly_confirmed_requirements:
+            actionable_stmt, is_excluded = _to_actionable_requirement(conf["statement"])
             entry = {
-                "statement": conf["statement"],
+                "statement": actionable_stmt,
                 "status": conf["status"],
                 "evidence": conf["supporting_evidence"],
                 "is_client_confirmed": True,
+                "is_excluded": is_excluded,
             }
             if conf.get("category") == "Non-functional":
                 non_functional_reqs.append(entry)
             else:
                 functional_reqs.append(entry)
-            _maybe_add_ui(conf["statement"], conf["supporting_evidence"])
+            _maybe_add_ui(actionable_stmt, conf["supporting_evidence"])
 
         for ref in reanalysis.client_response_references:
             evidence_sources.append(
@@ -270,22 +328,23 @@ def generate_execution_report(
     }
 
     # 2. Features to Implement
+    active_functional = [r for r in functional_reqs if not r.get("is_excluded")]
     features_to_implement = [
         {
             "feature": r["statement"],
             "source": "Client-confirmed" if r.get("is_client_confirmed") else "Initial brief",
             "evidence": r["evidence"],
         }
-        for r in functional_reqs
+        for r in active_functional
     ]
 
     # 5. Technical Requirements
     integration_and_data = [
         r
-        for r in (functional_reqs + non_functional_reqs)
+        for r in (active_functional + non_functional_reqs)
         if any(
             kw in r["statement"].lower()
-            for kw in ("database", "storage", "api", "sync", "payment", "stripe", "paypal", "upi", "email")
+            for kw in ("database", "storage", "api", "sync", "payment", "stripe", "paypal", "upi", "email", "integrat", "hosting")
         )
     ]
     technical_requirements = {
@@ -293,7 +352,11 @@ def generate_execution_report(
         "non_functional_requirements": non_functional_reqs,
         "integrations_and_data": integration_and_data,
         "unspecified_technical_details": [
-            {"category": m["category"], "description": m["description"]}
+            {
+                "category": m["category"],
+                "description": m["description"],
+                "status": "Pending",
+            }
             for m in remaining_missing
         ],
     }
@@ -302,7 +365,7 @@ def generate_execution_report(
     deliverables = [
         {
             "deliverable": "Implemented Core Features",
-            "scope": f"{len(functional_reqs)} confirmed functional requirement(s)",
+            "scope": f"{len(active_functional)} confirmed functional requirement(s)",
         },
         {
             "deliverable": "Quality & Security Controls",
@@ -314,23 +377,27 @@ def generate_execution_report(
         },
     ]
 
-    # 7. Development Tasks (ordered with dependencies)
+    # 7. Development Tasks (ordered with dependencies, priorities, and descriptions)
     development_tasks: list[dict[str, Any]] = [
         {
             "task_id": "T-01",
             "phase": "Setup",
+            "priority": "High",
             "title": "Set up project structure, database schema, and environment configuration",
+            "description": "Initialize repository layout, persistence models, and local/staging configuration.",
             "dependencies": [],
             "order": 1,
         }
     ]
     order_counter = 2
-    for idx, feat in enumerate(functional_reqs, start=1):
+    for feat in active_functional:
         development_tasks.append(
             {
                 "task_id": f"T-{order_counter:02d}",
                 "phase": "Feature Build",
+                "priority": "High",
                 "title": f"Implement: {feat['statement']}",
+                "description": f"Build and verify capability grounded in: {feat['evidence']}",
                 "dependencies": ["T-01"],
                 "order": order_counter,
             }
@@ -342,7 +409,9 @@ def generate_execution_report(
             {
                 "task_id": f"T-{order_counter:02d}",
                 "phase": "Hardening",
+                "priority": "Medium",
                 "title": "Implement confirmed non-functional, security, and uptime requirements",
+                "description": f"Enforce {len(non_functional_reqs)} confirmed quality and security constraint(s).",
                 "dependencies": [t["task_id"] for t in development_tasks if t["phase"] == "Feature Build"] or ["T-01"],
                 "order": order_counter,
             }
@@ -353,7 +422,9 @@ def generate_execution_report(
         {
             "task_id": f"T-{order_counter:02d}",
             "phase": "Verification",
+            "priority": "Normal",
             "title": "Run end-to-end tests and review unresolved items with client",
+            "description": "Verify implemented scope against confirmed requirements and close pending decisions.",
             "dependencies": [development_tasks[-1]["task_id"]],
             "order": order_counter,
         }

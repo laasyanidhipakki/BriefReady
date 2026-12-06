@@ -206,3 +206,19 @@ def test_invalid_project_missing_analysis_and_db_error(
 
     with session_factory() as db:
         assert db.scalars(select(ExecutionReport)).first() is None
+
+
+def test_client_questions_never_become_development_tasks(client_and_session) -> None:
+    client, _ = client_and_session
+    project_id = _seed_full_reanalyzed_project(client)
+
+    resp = client.post(f"/api/v1/projects/{project_id}/report")
+    assert resp.status_code == 201
+    report = resp.json()["report"]
+
+    for task in report["development_tasks"]:
+        assert "?" not in task["title"], f"Question leaked into task: {task['title']}"
+        assert "->" not in task["title"], f"Raw Q->A leaked into task: {task['title']}"
+        assert task.get("priority") in {"High", "Medium", "Normal"}
+        assert task.get("description")
+

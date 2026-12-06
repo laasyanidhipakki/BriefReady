@@ -49,7 +49,7 @@ export default function RequirementReviewPage() {
       <PageTransition>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
           <div>
-            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
+            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
               REQUIREMENT VERIFICATION
             </span>
             <h1 className="font-display" style={{ fontSize: 'clamp(1.75rem, 3vw, 2.25rem)', margin: '0.25rem 0 0' }}>
