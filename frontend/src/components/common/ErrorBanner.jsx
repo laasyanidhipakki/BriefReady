@@ -1,3 +1,5 @@
+
+
 import { AlertCircle } from 'lucide-react';
 
 export function ErrorBanner({ message, onRetry }) {

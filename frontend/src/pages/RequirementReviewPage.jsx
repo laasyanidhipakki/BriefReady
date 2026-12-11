@@ -1,3 +1,4 @@
+git restore --source=HEAD --staged --worktree -- frontend/
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, ChevronDown, ChevronUp, Quote } from 'lucide-react';
