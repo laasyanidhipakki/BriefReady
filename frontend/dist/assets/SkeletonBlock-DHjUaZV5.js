@@ -1,0 +1,1 @@
+import{j as e}from"./motion-CTFDA8B6.js";function m({lines:r=3}){return e.jsx("div",{className:"surface-panel",style:{padding:"1.5rem"},children:Array.from({length:r}).map((a,t)=>e.jsx("div",{className:"skeleton-line",style:{height:t===0?"20px":"14px",width:t===0?"48%":t===r-1?"68%":"100%",marginBottom:t===r-1?0:"0.85rem"}},t))})}export{m as S};
